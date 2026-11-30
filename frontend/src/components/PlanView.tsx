@@ -1,8 +1,6 @@
-import { Link } from "react-router-dom";
 import { CSP_LABELS } from "../api/assessments";
 import type { MigrationPlan, StrategyOption, ToolRef } from "../api/migrations";
 import { engineLabel, PLATFORM_LABELS } from "../api/labels";
-import { COMMERCIAL_ENGINES } from "../api/requests";
 
 const RISK_STYLES: Record<string, string> = {
   high: "bg-rose-100 text-rose-800",
@@ -28,8 +26,10 @@ function Badge({ ok, yes, no }: { ok: boolean; yes: string; no: string }) {
 
 function StrategyTable({ plan, onChooseTarget }: { plan: MigrationPlan; onChooseTarget?: (option: StrategyOption) => void }) {
   return (
-    <section className="overflow-x-auto card">
-      <h2 className="px-4 pt-4 font-medium text-slate-900">Strategies compared (3-year running cost at list prices, licences included; migration effort shows in the finish date)</h2>
+    <section className="card overflow-x-auto">
+      <h2 className="px-4 pt-4 font-medium text-slate-900">
+        Strategies compared (3-year running cost at list prices, licences included; migration effort shows in the finish date)
+      </h2>
       <table className="mt-2 w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-slate-500">
@@ -44,18 +44,28 @@ function StrategyTable({ plan, onChooseTarget }: { plan: MigrationPlan; onChoose
         </thead>
         <tbody>
           {plan.strategies.map((option) => (
-            <tr key={option.strategy} className={`border-t border-slate-100 align-top ${option.strategy === plan.strategy ? "bg-slate-50" : ""}`}>
+            <tr
+              key={option.strategy}
+              className={`border-t border-slate-100 align-top ${option.strategy === plan.strategy ? "bg-slate-50" : ""}`}
+            >
               <td className="px-4 py-2 font-medium">
                 {option.label}
-                {option.recommended && <span className="ml-2 rounded-full bg-coral-500 px-2 py-0.5 text-[10px] font-semibold text-white">Recommended</span>}
+                {option.recommended && (
+                  <span className="ml-2 rounded-full bg-coral-500 px-2 py-0.5 text-[10px] font-semibold text-white">Recommended</span>
+                )}
               </td>
               <td className="px-3 py-2">
                 {option.target_name}
-                <div className="text-xs text-slate-500">{CSP_LABELS[option.csp]} · {engineLabel(option.engine)}</div>
+                <div className="text-xs text-slate-500">
+                  {CSP_LABELS[option.csp]} · {engineLabel(option.engine)}
+                </div>
               </td>
               <td className="px-3 py-2 text-right tabular-nums">
-                {usd(option.monthly_usd)}{!option.cost_complete && "*"}
-                {option.licence_monthly_usd > 0 && <div className="text-xs text-rose-700">incl. {usd(option.licence_monthly_usd)} licence</div>}
+                {usd(option.monthly_usd)}
+                {!option.cost_complete && "*"}
+                {option.licence_monthly_usd > 0 && (
+                  <div className="text-xs text-rose-700">incl. {usd(option.licence_monthly_usd)} licence</div>
+                )}
               </td>
               <td className="px-3 py-2 text-right font-medium tabular-nums">{usd(option.total_cost_usd)}</td>
               <td className="px-3 py-2">
@@ -68,7 +78,11 @@ function StrategyTable({ plan, onChooseTarget }: { plan: MigrationPlan; onChoose
               </td>
               <td className="px-3 py-2">
                 {onChooseTarget && option.strategy !== plan.strategy && (
-                  <button type="button" onClick={() => onChooseTarget(option)} className="text-xs text-slate-600 underline hover:text-slate-900">
+                  <button
+                    type="button"
+                    onClick={() => onChooseTarget(option)}
+                    className="text-xs text-slate-600 underline hover:text-slate-900"
+                  >
                     Plan this
                   </button>
                 )}
@@ -98,7 +112,12 @@ function ToolList({ title, tools }: { title: string; tools: ToolRef[] }) {
       <ul className="mt-1 space-y-0.5 text-sm">
         {tools.map((tool) => (
           <li key={tool.id}>
-            <a href={tool.url} target="_blank" rel="noreferrer" className="text-slate-800 underline decoration-slate-300 hover:decoration-slate-800">
+            <a
+              href={tool.url}
+              target="_blank"
+              rel="noreferrer"
+              className="text-slate-800 underline decoration-slate-300 hover:decoration-slate-800"
+            >
               {tool.name}
             </a>
             {tool.review && <span className="ml-1 text-xs text-amber-700">({tool.review})</span>}
@@ -112,7 +131,7 @@ function ToolList({ title, tools }: { title: string; tools: ToolRef[] }) {
 function MethodAndTools({ plan }: { plan: MigrationPlan }) {
   const method = plan.method;
   return (
-    <section className="grid gap-4 card p-4 md:grid-cols-2">
+    <section className="card grid gap-4 p-4 md:grid-cols-2">
       <div>
         <h2 className="font-medium text-slate-900">Method: {method.label}</h2>
         <p className="mt-1 text-sm text-slate-700">{method.reason}</p>
@@ -143,10 +162,14 @@ function Runbook({ plan }: { plan: MigrationPlan }) {
       <ol className="mt-3 space-y-2">
         {plan.phases.map((phase) => (
           <li key={phase.id}>
-            <details className="rounded-xl border border-sand-200 bg-white px-3 py-2 transition hover:border-coral-200">
+            <details className="rounded-xl border border-sand-200 bg-surface px-3 py-2 transition hover:border-coral-200">
               <summary className="cursor-pointer text-sm">
-                <span className="font-medium">{phase.order}. {phase.name}</span>
-                <span className="ml-2 text-xs text-slate-500">{phase.duration_days} days · {phase.owner_role}</span>
+                <span className="font-medium">
+                  {phase.order}. {phase.name}
+                </span>
+                <span className="ml-2 text-xs text-slate-500">
+                  {phase.duration_days} days · {phase.owner_role}
+                </span>
               </summary>
               <ul className="mt-2 list-disc pl-5 text-sm text-slate-700">
                 {phase.tasks.map((task) => (
@@ -184,7 +207,7 @@ function RisksAndRollback({ plan }: { plan: MigrationPlan }) {
           {plan.risks.length === 0 && <li className="text-slate-500">No risk rules matched.</li>}
         </ul>
       </div>
-      <div className="space-y-4 card p-4 text-sm">
+      <div className="card space-y-4 p-4 text-sm">
         <div>
           <h2 className="font-medium text-slate-900">Rollback</h2>
           <p className="mt-1 text-slate-700">{plan.rollback.approach}</p>
@@ -216,8 +239,6 @@ function RisksAndRollback({ plan }: { plan: MigrationPlan }) {
 }
 
 export default function PlanView({ plan, onChooseTarget }: { plan: MigrationPlan; onChooseTarget?: (option: StrategyOption) => void }) {
-  const chosen = plan.strategies.find((option) => option.target_service_id === plan.target_service_id);
-  const keepsLicensedEngine = chosen ? COMMERCIAL_ENGINES.includes(chosen.engine) : false;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -227,23 +248,18 @@ export default function PlanView({ plan, onChooseTarget }: { plan: MigrationPlan
           </h1>
           <p className="mt-1 text-sm text-slate-600">
             {plan.strategies.find((option) => option.strategy === plan.strategy)?.label ?? plan.strategy} · from{" "}
-            {PLATFORM_LABELS[plan.source.platform ?? ""] ?? "unknown platform"} · {plan.source.size_gb ? `${plan.source.size_gb.toLocaleString()} GB` : "size unknown"} ·{" "}
-            starts {formatDate(plan.start_date)} · deadline {formatDate(plan.deadline)}
+            {PLATFORM_LABELS[plan.source.platform ?? ""] ?? "unknown platform"} ·{" "}
+            {plan.source.size_gb ? `${plan.source.size_gb.toLocaleString()} GB` : "size unknown"} · starts {formatDate(plan.start_date)} ·
+            deadline {formatDate(plan.deadline)}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge ok={plan.fits_deadline} yes="Meets deadline" no="Misses deadline" />
-          {keepsLicensedEngine && plan.request.assessment_id && (
-            <Link
-              to={`/requests/new?assessment=${plan.request.assessment_id}&engine=${chosen?.engine}&kind=migration&plan=${plan.id}`}
-              className="btn-primary"
-            >
-              Justify keeping {engineLabel(chosen?.engine)} →
-            </Link>
-          )}
         </div>
       </div>
-      {plan.two_step && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Two-step option: {plan.two_step}</p>}
+      {plan.two_step && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Two-step option: {plan.two_step}</p>
+      )}
       <StrategyTable plan={plan} onChooseTarget={onChooseTarget} />
       <MethodAndTools plan={plan} />
       <Runbook plan={plan} />

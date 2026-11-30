@@ -6,14 +6,15 @@
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
-    @apply bg-sand-50 font-sans text-slate-800;
-    background-image:
-      radial-gradient(1200px 600px at 100% -10%, rgba(249, 98, 70, 0.08), transparent 60%),
-      radial-gradient(900px 500px at -10% 10%, rgba(233, 211, 195, 0.35), transparent 60%);
-    background-attachment: fixed;
+    @apply min-h-screen bg-canvas font-sans text-slate-800;
   }
 
   h1,
@@ -26,8 +27,18 @@
     @apply text-slate-900;
   }
 
+  code,
+  kbd,
+  pre {
+    @apply font-mono;
+  }
+
   ::selection {
-    @apply bg-coral-200 text-slate-900;
+    @apply bg-brand-500/30 text-slate-950;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500/70 ring-offset-2 ring-offset-canvas;
   }
 
   a,
@@ -42,19 +53,19 @@
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
   textarea {
-    @apply rounded-lg border-slate-200 bg-white;
+    @apply rounded-lg border-slate-200 bg-surface text-slate-900 placeholder:text-slate-400;
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
   select:focus,
   textarea:focus {
-    @apply border-coral-400 outline-none ring-4 ring-coral-100;
+    @apply border-brand-400 outline-none ring-4 ring-brand-500/20;
   }
 
   input[type="checkbox"],
   input[type="radio"],
   input[type="range"] {
-    accent-color: #f96246;
+    accent-color: rgb(var(--c-brand-500));
   }
 
   button:not(:disabled):active {
@@ -75,8 +86,8 @@
     width: 0.45rem;
     height: 0.45rem;
     margin-right: 0.6rem;
-    border-right: 2px solid #f96246;
-    border-bottom: 2px solid #f96246;
+    border-right: 2px solid rgb(var(--c-brand-500));
+    border-bottom: 2px solid rgb(var(--c-brand-500));
     transform: translateY(-2px) rotate(-45deg);
     transition: transform 0.25s ease;
   }
@@ -88,33 +99,110 @@
   details[open] > *:not(summary) {
     animation: fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
+
+  /* Scrollbars that match the theme */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--c-neutral-300)) transparent;
+  }
 }
 
 @layer components {
-  /* Surfaces */
+  /* ------------------------------------------------------------ backdrop */
+
+  /* Fixed aurora behind every page: three slow-drifting colour blobs and a faint grid. */
+  .aurora {
+    @apply pointer-events-none fixed inset-0 -z-10 overflow-hidden;
+  }
+
+  .aurora::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(rgb(var(--c-neutral-500) / 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--c-neutral-500) / 0.07) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 75%);
+  }
+
+  .aurora-blob {
+    @apply absolute animate-aurora rounded-full blur-3xl;
+    opacity: 0.22;
+  }
+
+  :root.dark .aurora-blob {
+    opacity: 0.34;
+  }
+
+  /* ------------------------------------------------------------ surfaces */
+
   .card {
-    @apply rounded-2xl border border-sand-200/80 bg-white shadow-soft transition duration-300;
+    @apply rounded-2xl border border-slate-200/80 bg-surface/80 shadow-soft backdrop-blur-xl transition duration-300;
+  }
+
+  :root.dark .card {
+    @apply border-slate-200/70 bg-surface/60;
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.04),
+      0 20px 50px -24px rgb(0 0 0 / 0.6);
   }
 
   .card-hover {
-    @apply hover:-translate-y-1 hover:border-coral-200 hover:shadow-lift;
+    @apply hover:-translate-y-1 hover:border-brand-300/70 hover:shadow-lift;
   }
 
-  /* Buttons */
+  /* A card with an animated neon border (used for the top pick and hero panels). */
+  .card-neon {
+    @apply relative rounded-2xl bg-surface/90 backdrop-blur-xl;
+    isolation: isolate;
+  }
+
+  .card-neon::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(110deg, #7c5cff, #22d3ee, #f472b6, #7c5cff);
+    background-size: 300% 300%;
+    animation: gradient-pan 8s ease infinite;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+
+  .glass {
+    @apply border border-slate-200/70 bg-surface/70 backdrop-blur-xl;
+  }
+
+  /* ------------------------------------------------------------ buttons */
+
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition duration-200 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply btn bg-coral-500 text-white shadow-glow hover:-translate-y-0.5 hover:bg-coral-600 disabled:translate-y-0 disabled:shadow-none;
+    @apply btn bg-brand-gradient text-white shadow-glow hover:-translate-y-0.5 hover:brightness-110 disabled:translate-y-0 disabled:shadow-none;
+    background-size: 160% 100%;
   }
 
   .btn-dark {
-    @apply btn bg-ink-900 text-white hover:-translate-y-0.5 hover:bg-ink-800 hover:shadow-lift;
+    @apply btn border border-slate-300/60 bg-slate-900 text-canvas hover:-translate-y-0.5 hover:shadow-lift;
   }
 
   .btn-ghost {
-    @apply btn border border-slate-200 bg-white text-slate-700 hover:-translate-y-0.5 hover:border-coral-300 hover:text-coral-700 hover:shadow-soft;
+    @apply btn border border-slate-200 bg-surface/70 text-slate-700 backdrop-blur hover:-translate-y-0.5 hover:border-brand-400/70 hover:text-brand-700 hover:shadow-soft;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-slate-200 bg-surface/60 px-2.5 py-0.5 text-xs font-semibold text-slate-600;
+  }
+
+  .kbd {
+    @apply inline-flex min-w-[1.4rem] items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600;
   }
 
   /* Animated underline for text links */
@@ -133,8 +221,8 @@
 
   /* Skeleton placeholder */
   .skeleton {
-    @apply rounded-lg animate-shimmer;
-    background-image: linear-gradient(90deg, #f6ece4 0%, #fcf8f5 40%, #f6ece4 80%);
+    @apply animate-shimmer rounded-lg;
+    background-image: linear-gradient(90deg, rgb(var(--c-neutral-100)) 0%, rgb(var(--c-neutral-200)) 40%, rgb(var(--c-neutral-100)) 80%);
     background-size: 200% 100%;
   }
 
@@ -168,14 +256,20 @@
   }
 
   .eyebrow {
-    @apply text-xs font-bold uppercase tracking-[0.18em] text-coral-600;
+    @apply font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-600;
   }
 
   .text-gradient {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(100deg, #f96246 0%, #d4ac47 50%, #f96246 100%);
-    background-size: 200% auto;
+    background-image: linear-gradient(100deg, #7c5cff 0%, #22d3ee 35%, #f472b6 70%, #7c5cff 100%);
+    background-size: 220% auto;
     animation: gradient-pan 8s ease infinite;
+  }
+
+  /* Thin neon divider */
+  .neon-line {
+    @apply h-px w-full;
+    background: linear-gradient(90deg, transparent, rgb(var(--c-brand-500) / 0.7), rgb(var(--c-cyan-500) / 0.7), transparent);
   }
 }
 

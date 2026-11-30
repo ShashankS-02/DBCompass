@@ -1,10 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { apiGet, type CurrentUser, type HealthResponse } from "../api/client";
-import { useAuth } from "../auth/AuthProvider";
-import { CompassMark, DialBackdrop } from "../components/Brand";
+import { fetchCatalog, fetchSamples, type CatalogStats, type Sample } from "../api/catalog";
+import { apiGet, type HealthResponse } from "../api/client";
+import { DialBackdrop } from "../components/Brand";
 import LogoMarquee from "../components/DatabaseLogos";
+import Icon from "../components/Icon";
 import Reveal from "../components/Reveal";
+import { useRunSample } from "../hooks/useRunSample";
+import { useCountUp } from "../hooks/useCountUp";
 
 interface PricingStatus {
   snapshots: { csp: string; fetched_at: string | null; price_count: number }[];
@@ -14,46 +17,22 @@ interface PricingStatus {
 
 type LoadState<T> = { status: "loading" } | { status: "ok"; data: T } | { status: "error"; message: string };
 
-function useApiResource<T>(path: string): LoadState<T> {
-  const { getAccessToken, isAuthenticated } = useAuth();
+function useLoad<T>(load: () => Promise<T>): LoadState<T> {
   const [state, setState] = useState<LoadState<T>>({ status: "loading" });
-
   useEffect(() => {
     let cancelled = false;
-    apiGet<T>(path, getAccessToken)
+    load()
       .then((data) => !cancelled && setState({ status: "ok", data }))
       .catch((error: Error) => !cancelled && setState({ status: "error", message: error.message }));
     return () => {
       cancelled = true;
     };
-  }, [path, getAccessToken, isAuthenticated]);
-
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount
+  }, []);
   return state;
 }
 
-/* ----------------------------------------------------------------- icons */
-
-const ICON_PATHS: Record<string, ReactNode> = {
-  rank: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
-  cost: <path d="M12 2v20M17 6.5C17 4.6 14.8 3.5 12 3.5S7 4.6 7 6.8c0 4.9 10 2.6 10 7.6 0 2.3-2.2 3.6-5 3.6s-5-1.2-5-3.4" />,
-  design: <path d="M4 6h16M4 12h10M4 18h7M17 14l4 4-4 4" />,
-  intake: <path d="M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2M8.5 12l2 2 4-4M8.5 17.5h7" />,
-  migrate: <path d="M3 7h13l-3-3M21 17H8l3 3M16 7l-3 3M8 17l3-3" />,
-  shield: <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3zM8.5 12l2.5 2.5 4.5-5" />,
-  trace: <path d="M3 12h4l3-8 4 16 3-8h4" />,
-  source: <path d="M4 4h12l4 4v12H4zM8 12h8M8 16h5M15 4v5h5" />,
-  lock: <path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" />,
-};
-
-function Icon({ name, className = "h-5 w-5" }: { name: string; className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {ICON_PATHS[name]}
-    </svg>
-  );
-}
-
-/* ----------------------------------------------------------------- hero */
+/* ----------------------------------------------------------------- hero: animated engine console */
 
 interface RunRow {
   name: string;
@@ -64,18 +43,18 @@ interface RunRow {
 
 // An illustrative run, not live data: every name is a service in the knowledge base.
 const RUN_ROWS: RunRow[] = [
-  { name: "Amazon DocumentDB", cloud: "AWS", score: 0, cut: "Data shape" },
+  { name: "Amazon DocumentDB", cloud: "AWS", score: 0, cut: "shape" },
   { name: "Amazon RDS for PostgreSQL", cloud: "AWS", score: 86 },
-  { name: "Oracle on Amazon EC2", cloud: "AWS", score: 0, cut: "Budget" },
+  { name: "Oracle on Amazon EC2", cloud: "AWS", score: 0, cut: "budget" },
   { name: "AlloyDB for PostgreSQL", cloud: "GCP", score: 83 },
-  { name: "Azure Managed Redis", cloud: "Azure", score: 0, cut: "Add-on only" },
+  { name: "Azure Managed Redis", cloud: "AZURE", score: 0, cut: "add-on" },
   { name: "Aurora PostgreSQL", cloud: "AWS", score: 91 },
-  { name: "Azure Database for PostgreSQL", cloud: "Azure", score: 78 },
+  { name: "Azure Database for PostgreSQL", cloud: "AZURE", score: 78 },
 ];
 
-const PHASES = ["Candidates", "Filter", "Score", "Rank"] as const;
+const PHASES = ["candidates", "filter", "score", "rank"] as const;
 const PHASE_MS = 2200;
-const ROW_HEIGHT = 46;
+const ROW_HEIGHT = 44;
 
 function useRunPhase(): number {
   const [phase, setPhase] = useState(0);
@@ -115,58 +94,71 @@ function RunRowView({ row, slot, phase, rank }: { row: RunRow; slot: number; pha
       style={{ transform: `translateY(${slot * ROW_HEIGHT}px)`, height: ROW_HEIGHT }}
     >
       <div
-        className={`flex h-[40px] items-center gap-3 rounded-xl px-3 transition-all duration-500 ${
-          winner ? "bg-coral-500 text-white shadow-glow" : removed ? "bg-transparent opacity-45" : "bg-sand-50"
+        className={`flex h-[38px] items-center gap-3 rounded-lg border px-3 font-mono text-[12px] transition-all duration-500 ${
+          winner
+            ? "border-transparent bg-brand-gradient text-white shadow-glow"
+            : removed
+              ? "border-transparent bg-transparent text-white/40 opacity-60"
+              : "border-white/5 bg-white/[0.04] text-white/85"
         }`}
       >
-        <span
-          className={`grid h-6 w-6 shrink-0 place-items-center rounded-full font-display text-[11px] font-bold transition-all duration-500 ${
-            rank ? (winner ? "bg-white text-coral-600" : "bg-ink-900 text-white") : "bg-sand-200 text-transparent"
-          }`}
-        >
+        <span className={`w-5 shrink-0 text-center font-bold ${rank ? (winner ? "text-white" : "text-cyan-300") : "text-white/30"}`}>
           {rank ?? "·"}
         </span>
-        <span className={`min-w-0 flex-1 truncate text-[13px] font-semibold ${removed ? "line-through decoration-coral-500 decoration-2" : ""}`}>{row.name}</span>
+        <span className={`min-w-0 flex-1 truncate ${removed ? "line-through decoration-pink-500 decoration-2" : ""}`}>{row.name}</span>
         {removed ? (
-          <span className="shrink-0 animate-fade-in rounded-full border border-coral-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-coral-700">{row.cut}</span>
+          <span className="shrink-0 animate-fade-in rounded border border-pink-500/50 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-pink-300">
+            ✕ {row.cut}
+          </span>
         ) : (
           <>
-            <span className={`hidden w-20 overflow-hidden rounded-full sm:block ${winner ? "bg-white/30" : "bg-sand-200"}`}>
+            <span className={`hidden w-20 overflow-hidden rounded-full sm:block ${winner ? "bg-white/30" : "bg-white/10"}`}>
               <span
-                className={`block h-1.5 rounded-full transition-[width] duration-700 ${winner ? "bg-white" : "bg-coral-400"}`}
+                className={`block h-1.5 rounded-full transition-[width] duration-700 ${winner ? "bg-white" : "bg-gradient-to-r from-brand-400 to-cyan-400"}`}
                 style={{ width: scored ? `${row.score}%` : "0%" }}
               />
             </span>
-            <span className={`w-7 shrink-0 text-right font-display text-sm font-bold tabular-nums transition-opacity duration-500 ${scored ? "opacity-100" : "opacity-0"}`}>
+            <span
+              className={`w-7 shrink-0 text-right font-bold tabular-nums transition-opacity duration-500 ${scored ? "opacity-100" : "opacity-0"}`}
+            >
               {row.score}
             </span>
           </>
         )}
-        <span className={`w-11 shrink-0 text-right text-[10px] font-bold uppercase tracking-wider ${winner ? "text-coral-50" : "text-slate-400"}`}>{row.cloud}</span>
+        <span className={`w-12 shrink-0 text-right text-[10px] tracking-wider ${winner ? "text-white/80" : "text-white/45"}`}>
+          {row.cloud}
+        </span>
       </div>
     </div>
   );
 }
 
-function EngineRun() {
+function EngineConsole() {
   const phase = useRunPhase();
   const slots = rowSlots(phase);
   return (
-    <div className="relative rounded-[1.75rem] bg-snow p-2 shadow-[0_40px_80px_-30px_rgba(37,31,28,0.55)] ring-1 ring-black/5">
-      <div className="flex items-center justify-between px-3 pb-2 pt-2">
-        <ol className="flex items-center gap-1" aria-label="Engine phases">
+    <div className="card-neon overflow-hidden !bg-night-900/90 p-1.5 text-white shadow-lift">
+      <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2.5">
+        <span className="h-2.5 w-2.5 rounded-full bg-pink-500/80" />
+        <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+        <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+        <span className="ml-3 font-mono text-[11px] text-white/50">dbcompass engine · example run</span>
+      </div>
+      <div className="flex items-center gap-1 px-3 pb-2 pt-3 font-mono text-[11px]">
+        <span className="hidden text-emerald-400 sm:inline">$</span>
+        <span className="hidden text-white/70 sm:inline">rank --cloud any --tps 500</span>
+        <span className="ml-auto flex gap-1">
           {PHASES.map((label, index) => (
-            <li
+            <span
               key={label}
-              className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 ${
-                index === phase ? "bg-ink-900 text-white" : index < phase ? "text-coral-600" : "text-slate-400"
+              className={`rounded px-1.5 py-0.5 uppercase tracking-wider transition-colors duration-300 ${
+                index === phase ? "bg-cyan-400/20 text-cyan-300" : index < phase ? "text-brand-300" : "text-white/30"
               }`}
             >
               {label}
-            </li>
+            </span>
           ))}
-        </ol>
-        <span className="hidden text-[10px] font-semibold uppercase tracking-widest text-slate-400 sm:block">Example run</span>
+        </span>
       </div>
       <div className="relative" style={{ height: RUN_ROWS.length * ROW_HEIGHT }}>
         {RUN_ROWS.map((row, index) => {
@@ -175,100 +167,227 @@ function EngineRun() {
           return <RunRowView key={row.name} row={row} slot={slot} phase={phase} rank={rank} />;
         })}
       </div>
-      <div className="mt-1 flex items-center justify-between rounded-2xl bg-ink-900 px-4 py-3 text-white">
-        <span className="text-xs text-sand-200">Same answers in, same ranking out. Every step is in the trace.</span>
-        <span className="flex items-center gap-1.5 text-[11px] font-semibold text-mist">
-          <span className="h-1.5 w-1.5 rounded-full bg-teal-400" /> Deterministic
+      <div className="m-1.5 flex items-center justify-between rounded-lg bg-white/[0.04] px-3 py-2.5 font-mono text-[11px]">
+        <span className="text-white/60">same input → same ranking · every step traced</span>
+        <span className="flex items-center gap-1.5 text-emerald-300">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> deterministic
         </span>
       </div>
     </div>
   );
 }
 
-function Hero({ name }: { name: string | null }) {
+function Hero() {
   return (
-    <section className="relative overflow-hidden bg-coral-500">
-      <DialBackdrop />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-24 pt-14 lg:grid-cols-[1.05fr_1fr] lg:pb-28 lg:pt-20">
+    <section className="relative overflow-hidden">
+      <DialBackdrop className="-right-[22rem] top-1/2 hidden h-[60rem] w-[60rem] -translate-y-1/2 lg:block" />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-12 lg:grid-cols-[1.1fr_1fr] lg:pb-24 lg:pt-20">
         <div className="stagger">
-          <p className="inline-flex items-center gap-2 text-sm font-semibold text-ink-900/80">
-            <span className="h-px w-8 bg-ink-900/50" />
-            {name ? `Welcome back, ${name.split(" ")[0]}` : "Database advisory for AWS, Google Cloud and Azure"}
-          </p>
-          <h1 className="mt-5 font-display text-[2.4rem] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink-950 sm:text-5xl lg:text-[3.35rem]">
-            Answer a few questions.
-            <span className="mt-1 block text-white">Get a database decision you can defend.</span>
+          <a
+            href="#samples"
+            className="group inline-flex items-center gap-2 rounded-full border border-brand-400/40 bg-brand-500/10 py-1 pl-1 pr-3 text-xs font-semibold text-brand-700 backdrop-blur"
+          >
+            <span className="rounded-full bg-brand-gradient px-2 py-0.5 text-[10px] uppercase tracking-wider text-white">New</span>
+            One-click sample scenarios
+            <Icon name="arrow" className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+          </a>
+          <h1 className="mt-6 font-display text-[2.6rem] font-bold leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-[4.2rem]">
+            Find the right
+            <span className="text-gradient block">cloud database.</span>
+            <span className="block text-slate-500">In five minutes.</span>
           </h1>
-          <p className="mt-6 max-w-lg text-base leading-relaxed text-ink-900/85 sm:text-lg">
-            DBCompass filters the org's supported databases against your requirements, scores what is left,
-            prices it on your cloud and plans the migration. No application code is ever read.
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+            Describe your application. DBCompass filters 40 managed and self-hosted databases on AWS, Google Cloud and Azure, scores what
+            fits, prices it from the official price lists and explains every decision, then plans the migration.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/assessments/new" className="btn-dark group px-5 py-3 text-base">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link to="/assessments/new" className="btn-primary group px-5 py-3 text-base">
               Start an assessment
-              <span aria-hidden="true" className="transition group-hover:translate-x-1">→</span>
+              <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-1" />
             </Link>
-            <Link to="/migrations/new" className="btn border-2 border-ink-900/80 px-5 py-3 text-base text-ink-950 hover:-translate-y-0.5 hover:bg-ink-900 hover:text-white">
-              <Icon name="migrate" /> Plan a migration
-            </Link>
+            <a href="#samples" className="btn-ghost px-5 py-3 text-base">
+              <Icon name="play" className="h-4 w-4" /> Try a sample
+            </a>
+          </div>
+          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11px] uppercase tracking-wider text-slate-500">
+            <span className="flex items-center gap-1.5">
+              <Icon name="check" className="h-3.5 w-3.5 text-emerald-500" /> No sign-up
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Icon name="check" className="h-3.5 w-3.5 text-emerald-500" /> No code uploaded
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Icon name="check" className="h-3.5 w-3.5 text-emerald-500" /> Shareable results
+            </span>
           </div>
         </div>
         <div className="animate-fade-up [animation-delay:200ms]">
-          <EngineRun />
+          <EngineConsole />
         </div>
       </div>
     </section>
   );
 }
 
-/* ----------------------------------------------------------------- stats */
+/* ----------------------------------------------------------------- live stats */
 
-function StatsStrip({ pricing }: { pricing: LoadState<PricingStatus> }) {
-  const serviceCount = pricing.status === "ok" ? pricing.data.priced_services + pricing.data.not_priced_services : null;
-  const stats = [
-    { value: serviceCount === null ? "40" : String(serviceCount), label: "database services in the catalog" },
-    { value: "11", label: "engines on the org support list" },
-    { value: "7", label: "scoring dimensions, fully traced" },
-    { value: "2028", label: "on-prem exit deadline built in" },
-  ];
+function Stat({ value, label, suffix = "", delayMs }: { value: number | null; label: string; suffix?: string; delayMs: number }) {
+  const shown = useCountUp(value ?? 0, 1400);
   return (
-    <section className="relative z-10 mx-auto -mt-10 max-w-6xl px-4">
-      <div className="card grid grid-cols-2 divide-sand-200/70 overflow-hidden lg:grid-cols-4 lg:divide-x">
-        {stats.map((stat, index) => (
-          <Reveal key={stat.label} delayMs={index * 90} className="px-6 py-6">
-            <p className="font-display text-4xl font-extrabold tracking-tight text-coral-600">{stat.value}</p>
-            <p className="mt-1 text-sm text-slate-500">{stat.label}</p>
-          </Reveal>
-        ))}
+    <Reveal delayMs={delayMs} className="px-6 py-6">
+      <p className="font-display text-4xl font-bold tracking-tight text-slate-900">
+        {value === null ? <span className="skeleton inline-block h-9 w-16 align-middle" /> : shown.toLocaleString()}
+        <span className="text-gradient">{suffix}</span>
+      </p>
+      <p className="mt-1 text-sm text-slate-500">{label}</p>
+    </Reveal>
+  );
+}
+
+function StatsStrip({ stats }: { stats: LoadState<{ stats: CatalogStats }> }) {
+  const data = stats.status === "ok" ? stats.data.stats : null;
+  return (
+    <section className="relative z-10 mx-auto max-w-7xl px-4">
+      <div className="card grid grid-cols-2 divide-slate-200/70 overflow-hidden lg:grid-cols-4 lg:divide-x">
+        <Stat value={data?.services ?? null} label="database services in the catalog" delayMs={0} />
+        <Stat value={data?.prices ?? null} label="list prices from official price lists" delayMs={90} />
+        <Stat value={data?.regions ?? null} label="cloud regions mapped" delayMs={180} />
+        <Stat value={data?.rules ?? null} label="explainable rules in the engine" delayMs={270} />
       </div>
     </section>
   );
 }
 
-/* ----------------------------------------------------------------- features */
+/* ----------------------------------------------------------------- samples */
+
+const SAMPLE_ACCENTS = [
+  "from-brand-500 to-pink-500",
+  "from-cyan-500 to-brand-500",
+  "from-pink-500 to-amber-400",
+  "from-emerald-400 to-cyan-500",
+  "from-amber-400 to-pink-500",
+  "from-brand-400 to-cyan-400",
+];
+
+function Samples({ samples }: { samples: LoadState<Sample[]> }) {
+  const { run, runningId, error } = useRunSample();
+  return (
+    <section id="samples" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-20">
+      <Reveal className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <p className="eyebrow">Try it in one click</p>
+          <h2 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">Pick a scenario, get a full recommendation</h2>
+          <p className="mt-3 text-slate-600">
+            Each sample runs the real engine with a realistic set of answers. Open the result, then change anything you like.
+          </p>
+        </div>
+        <Link to="/assessments/new" className="link-underline text-sm font-semibold text-brand-600">
+          Or describe your own app →
+        </Link>
+      </Reveal>
+      {error && <p className="mt-4 rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+      <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {samples.status === "loading" && [0, 1, 2, 3, 4, 5].map((index) => <div key={index} className="skeleton h-44" />)}
+        {samples.status === "error" && <p className="text-sm text-rose-600">Samples could not be loaded: {samples.message}</p>}
+        {samples.status === "ok" &&
+          samples.data.map((sample, index) => {
+            const running = runningId === sample.id;
+            return (
+              <Reveal key={sample.id} delayMs={(index % 3) * 90}>
+                <button
+                  type="button"
+                  disabled={runningId !== null}
+                  onClick={() => void run(sample)}
+                  className="card card-hover group relative flex h-full w-full flex-col overflow-hidden p-6 text-left disabled:cursor-wait"
+                >
+                  <span
+                    className={`absolute -right-12 -top-12 h-32 w-32 rounded-full bg-gradient-to-br opacity-20 blur-2xl transition duration-500 group-hover:scale-150 group-hover:opacity-40 ${SAMPLE_ACCENTS[index % SAMPLE_ACCENTS.length]}`}
+                  />
+                  <span
+                    className={`relative grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br text-white shadow-soft transition duration-300 group-hover:rotate-6 group-hover:scale-110 ${SAMPLE_ACCENTS[index % SAMPLE_ACCENTS.length]}`}
+                  >
+                    <Icon name={sample.icon} />
+                  </span>
+                  <span className="relative mt-4 text-lg font-semibold text-slate-900">{sample.title}</span>
+                  <span className="relative mt-1 flex-1 text-sm leading-relaxed text-slate-600">{sample.tagline}</span>
+                  <span className="relative mt-4 flex flex-wrap gap-1.5">
+                    {sample.tags.map((tag) => (
+                      <span key={tag} className="chip">
+                        {tag}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="relative mt-5 flex items-center gap-2 text-sm font-semibold text-brand-600">
+                    {running ? (
+                      <>
+                        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" /> Running
+                        the engine…
+                      </>
+                    ) : (
+                      <>
+                        Run this sample <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-1" />
+                      </>
+                    )}
+                  </span>
+                </button>
+              </Reveal>
+            );
+          })}
+      </div>
+    </section>
+  );
+}
+
+/* ----------------------------------------------------------------- features (bento) */
 
 const FEATURES = [
-  { icon: "rank", title: "Ranked recommendations", text: "Single databases or polyglot combinations, filtered by hard limits and scored on seven dimensions." },
-  { icon: "cost", title: "Three cost tiers", text: "Budget, Balanced and Performance estimates from official price lists, licences included." },
-  { icon: "design", title: "Design guidance", text: "Indexing, partitioning, caching, read replicas and connection pooling for the chosen engine." },
-  { icon: "intake", title: "Guided intake", text: "One topic per screen, engine-specific feature checklists with metadata-only queries, and an \"I don't know\" on every step." },
-  { icon: "migrate", title: "Migration planner", text: "Rehost, replatform or refactor compared over three years, with runbook, tools, risks and rollback." },
-  { icon: "shield", title: "Justification gate", text: "Licensed engines need a reason. Claims are checked against the assessment before an approver decides." },
+  {
+    icon: "rank",
+    title: "Ranked, explainable picks",
+    text: "Hard filters remove what cannot work; six weighted dimensions score the rest. Single databases or polyglot combinations (primary + cache + search).",
+    wide: true,
+  },
+  {
+    icon: "cost",
+    title: "Real list prices",
+    text: "Budget, Balanced and Performance tiers priced from the AWS, Google Cloud and Azure price lists, licences included, in 8 currencies.",
+  },
+  {
+    icon: "migrate",
+    title: "Migration planner",
+    text: "Rehost, replatform or refactor compared over three years, with method, tools, runbook, risks and rollback.",
+  },
+  {
+    icon: "trace",
+    title: "Full rule trace",
+    text: "Every result shows which rules fired, why each service was ruled out and the score per dimension.",
+  },
+  {
+    icon: "sparkles",
+    title: "Plain-English explanations",
+    text: "An optional LLM writes the summary from a fact sheet; every number and service name is checked before it is shown.",
+  },
+  {
+    icon: "doc",
+    title: "Design document export",
+    text: "One click to a Markdown or PDF design doc with charts, costs, the trace and the migration plan.",
+    wide: true,
+  },
 ];
 
 function Features() {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-20">
+    <section className="mx-auto max-w-7xl px-4 py-10">
       <Reveal className="max-w-2xl">
-        <p className="eyebrow">What it does</p>
-        <h2 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">From requirements to an approved plan</h2>
-        <p className="mt-3 text-slate-600">Everything an application team needs to choose a database and defend the choice.</p>
+        <p className="eyebrow">What you get</p>
+        <h2 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">From requirements to a decision you can defend</h2>
       </Reveal>
-      <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-10 grid gap-5 md:grid-cols-3">
         {FEATURES.map((feature, index) => (
-          <Reveal key={feature.title} delayMs={(index % 3) * 100}>
-            <article className="card card-hover group h-full p-6">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-coral-50 text-coral-600 transition duration-300 group-hover:rotate-6 group-hover:scale-110 group-hover:bg-coral-500 group-hover:text-white">
+          <Reveal key={feature.title} delayMs={(index % 3) * 100} className={feature.wide ? "md:col-span-2" : ""}>
+            <article className="card card-hover group relative h-full overflow-hidden p-6">
+              <span className="absolute inset-x-0 top-0 h-px bg-neon-gradient opacity-0 transition group-hover:opacity-100" />
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-500/10 text-brand-600 ring-1 ring-brand-500/20 transition duration-300 group-hover:bg-brand-gradient group-hover:text-white group-hover:shadow-glow">
                 <Icon name={feature.icon} />
               </span>
               <h3 className="mt-4 text-lg font-semibold text-slate-900">{feature.title}</h3>
@@ -281,38 +400,46 @@ function Features() {
   );
 }
 
-/* ----------------------------------------------------------------- how it works */
+/* ----------------------------------------------------------------- pipeline */
 
 const STEPS = [
-  { title: "Describe the app", text: "A five-minute guided intake: existing or new app, what it uses today, who owns it. Metadata only, never code.", to: "/assessments/new", cta: "Start" },
-  { title: "Engine decides", text: "Filters remove what can't work, then deterministic scoring ranks the rest. Same input, same answer.", to: null, cta: null },
-  { title: "Review the why", text: "See ranked options, cost tiers, the rule trace and why any service was left out.", to: "/history", cta: "History" },
-  { title: "Plan and approve", text: "Build the migration plan, raise a request, and get a database approver's decision.", to: "/requests", cta: "Requests" },
+  {
+    icon: "intake",
+    title: "Describe",
+    text: 'A guided intake, one topic per screen, with "I don\'t know" everywhere. Metadata only, never code.',
+  },
+  { icon: "filter", title: "Filter", text: "Hard limits (data shape, SLA, residency, compliance, budget) remove what can't work." },
+  {
+    icon: "rank",
+    title: "Score",
+    text: "Performance, cost, reliability, operations, ecosystem and compliance, weighted by your priorities.",
+  },
+  { icon: "cost", title: "Price", text: "Instances sized from your load and priced per tier from snapshot price lists." },
+  { icon: "sparkles", title: "Explain", text: "The why, the why-not, a setup guide and a migration plan, exportable as a design doc." },
 ];
 
-function HowItWorks() {
+function Pipeline() {
   return (
-    <section className="relative overflow-hidden bg-sand-200/50 py-20">
-      <div className="mx-auto max-w-6xl px-4">
+    <section className="relative py-20">
+      <div className="mx-auto max-w-7xl px-4">
         <Reveal className="max-w-2xl">
-          <p className="eyebrow">How to use it</p>
-          <h2 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">Four steps, one source of truth</h2>
+          <p className="eyebrow">How it works</p>
+          <h2 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">A deterministic engine, not a guess</h2>
+          <p className="mt-3 text-slate-600">
+            The ranking comes from rules and data in a versioned knowledge base. The same answers always give the same result.
+          </p>
         </Reveal>
-        <div className="relative mt-12 grid gap-8 lg:grid-cols-4">
-          <div className="absolute left-0 right-0 top-6 hidden h-0.5 bg-gradient-to-r from-coral-500 via-coral-300 to-gold-300 lg:block" aria-hidden="true" />
+        <div className="relative mt-12 grid gap-6 lg:grid-cols-5">
+          <div className="absolute left-6 right-6 top-6 hidden h-px bg-neon-gradient opacity-60 lg:block" aria-hidden="true" />
           {STEPS.map((step, index) => (
-            <Reveal key={step.title} delayMs={index * 120}>
+            <Reveal key={step.title} delayMs={index * 110}>
               <div className="group relative">
-                <span className="relative grid h-12 w-12 place-items-center rounded-full border-4 border-sand-100 bg-ink-900 font-display text-lg font-bold text-snow shadow-soft transition duration-300 group-hover:scale-110 group-hover:bg-coral-500">
-                  {index + 1}
+                <span className="relative grid h-12 w-12 place-items-center rounded-2xl border border-slate-200 bg-surface text-brand-600 shadow-soft transition duration-300 group-hover:-translate-y-1 group-hover:bg-brand-gradient group-hover:text-white group-hover:shadow-glow">
+                  <Icon name={step.icon} />
                 </span>
-                <h3 className="mt-4 text-lg font-semibold text-slate-900">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{step.text}</p>
-                {step.to && (
-                  <Link to={step.to} className="link-underline mt-3 inline-block text-sm font-semibold text-coral-700">
-                    {step.cta} →
-                  </Link>
-                )}
+                <p className="mt-4 font-mono text-[11px] text-slate-400">0{index + 1}</p>
+                <h3 className="text-lg font-semibold text-slate-900">{step.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{step.text}</p>
               </div>
             </Reveal>
           ))}
@@ -325,100 +452,175 @@ function HowItWorks() {
 /* ----------------------------------------------------------------- databases and clouds */
 
 const CLOUDS = [
-  { name: "AWS", detail: "RDS, Aurora, DocumentDB, Keyspaces, ElastiCache, Oracle Database@AWS and self-managed EC2" },
-  { name: "Google Cloud", detail: "Cloud SQL, AlloyDB, Memorystore, BigQuery, Oracle Database@Google Cloud and Compute Engine" },
-  { name: "Azure", detail: "Azure SQL, SQL Managed Instance, PostgreSQL and MySQL Flexible Server, Cosmos DB for MongoDB and Oracle Database@Azure" },
+  {
+    name: "AWS",
+    accent: "from-amber-400 to-pink-500",
+    detail: "RDS, Aurora, DocumentDB, Keyspaces, ElastiCache, MemoryDB, Redshift, OpenSearch, Oracle Database@AWS and EC2",
+  },
+  {
+    name: "Google Cloud",
+    accent: "from-cyan-400 to-brand-500",
+    detail: "Cloud SQL, AlloyDB, Memorystore, BigQuery, Vertex AI Search, Oracle Database@Google Cloud and Compute Engine",
+  },
+  {
+    name: "Azure",
+    accent: "from-brand-500 to-cyan-400",
+    detail: "Azure SQL, SQL Managed Instance, PostgreSQL and MySQL Flexible Server, Cosmos DB, AI Search and Oracle Database@Azure",
+  },
 ];
 
 function Databases() {
   return (
-    <section className="py-20">
-      <div className="mx-auto max-w-6xl px-4">
+    <section className="py-10">
+      <div className="mx-auto max-w-7xl px-4">
         <Reveal className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <p className="eyebrow">Supported databases</p>
-            <h2 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">Relational, document, key-value, wide-column and more</h2>
+            <p className="eyebrow">Coverage</p>
+            <h2 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">
+              Relational, document, key-value, wide-column, search and more
+            </h2>
           </div>
-          <p className="max-w-sm text-sm text-slate-500">A sample of the engines in the knowledge base. Every entry carries a source URL and a last-verified date.</p>
+          <Link to="/explore" className="btn-ghost">
+            <Icon name="explore" className="h-4 w-4" /> Explore the catalog
+          </Link>
         </Reveal>
       </div>
       <Reveal className="mx-auto mt-10 max-w-7xl">
         <LogoMarquee />
       </Reveal>
-      <div className="mx-auto mt-12 grid max-w-6xl gap-5 px-4 md:grid-cols-3">
+      <div className="mx-auto mt-12 grid max-w-7xl gap-5 px-4 md:grid-cols-3">
         {CLOUDS.map((cloud, index) => (
           <Reveal key={cloud.name} delayMs={index * 100}>
             <div className="card card-hover group relative h-full overflow-hidden p-6">
-              <span className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-sand-200/60 transition duration-500 group-hover:scale-[2.2] group-hover:bg-coral-50" />
+              <span
+                className={`absolute -right-10 -top-10 h-28 w-28 rounded-full bg-gradient-to-br opacity-25 blur-xl transition duration-500 group-hover:scale-[2] ${cloud.accent}`}
+              />
               <p className="relative font-display text-xl font-bold text-slate-900">{cloud.name}</p>
               <p className="relative mt-2 text-sm leading-relaxed text-slate-600">{cloud.detail}</p>
             </div>
           </Reveal>
         ))}
       </div>
-      <p className="mx-auto mt-4 max-w-6xl px-4 text-xs text-slate-500">On-prem is supported as a migration source, or as a "retain" option.</p>
     </section>
   );
 }
 
-/* ----------------------------------------------------------------- principles and status */
+/* ----------------------------------------------------------------- principles, status and stack */
 
 const PRINCIPLES = [
-  { icon: "trace", title: "Deterministic and traced", text: "The engine, not the LLM, ranks. Every result shows which rules fired and why candidates were removed." },
-  { icon: "source", title: "Every number has a source", text: "Prices, SLAs and limits come from the knowledge base and official price lists, never from the model." },
-  { icon: "lock", title: "No code leaves the org", text: "DBCompass never reads application code. The LLM only sees your questionnaire answers and the engine's own trace." },
+  {
+    icon: "trace",
+    title: "Deterministic and traced",
+    text: "The engine, not an LLM, ranks. Every result shows which rules fired and why candidates were removed.",
+  },
+  {
+    icon: "source",
+    title: "Every number has a source",
+    text: "Prices, SLAs and limits come from the knowledge base and official price lists, each with a source URL and a verified date.",
+  },
+  {
+    icon: "lock",
+    title: "Private by design",
+    text: "No accounts and no code uploads. Your history is tied to this browser; results are shared only when you share the link.",
+  },
 ];
 
-function StatusDot({ state }: { state: LoadState<unknown> }) {
-  if (state.status === "ok") {
-    return (
-      <span className="relative flex h-2.5 w-2.5">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-      </span>
-    );
-  }
-  return <span className={`h-2.5 w-2.5 rounded-full ${state.status === "error" ? "bg-rose-500" : "bg-slate-300 animate-pulse"}`} />;
+const STACK = [
+  "Python 3.12",
+  "FastAPI",
+  "Pydantic v2",
+  "SQLAlchemy",
+  "PostgreSQL",
+  "React 18",
+  "TypeScript",
+  "Vite",
+  "Tailwind CSS",
+  "Recharts",
+  "pytest",
+  "Vitest",
+  "GitHub Actions",
+  "Vercel",
+];
+
+function StatusDot({ ok, loading }: { ok: boolean; loading: boolean }) {
+  if (loading) return <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-slate-300" />;
+  if (!ok) return <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />;
+  return (
+    <span className="relative flex h-2.5 w-2.5">
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+    </span>
+  );
 }
 
-function StatusRow<T>({ label, state, render }: { label: string; state: LoadState<T>; render: (data: T) => string }) {
-  let text = "Checking…";
-  if (state.status === "ok") {
-    text = render(state.data);
-  } else if (state.status === "error") {
-    text = state.message;
-  }
+function SystemStatus({ health, pricing }: { health: LoadState<HealthResponse>; pricing: LoadState<PricingStatus> }) {
+  const rows: { label: string; state: LoadState<unknown>; text: string }[] = [
+    {
+      label: "API",
+      state: health,
+      text:
+        health.status === "ok"
+          ? `v${health.data.version} · database ${health.data.database}`
+          : health.status === "error"
+            ? health.message
+            : "checking…",
+    },
+    {
+      label: "Prices",
+      state: pricing,
+      text:
+        pricing.status === "ok"
+          ? pricing.data.snapshots
+              .map(
+                (snapshot) =>
+                  `${snapshot.csp.toUpperCase()} ${snapshot.fetched_at ? new Date(snapshot.fetched_at).toLocaleDateString() : "n/a"}`,
+              )
+              .join(" · ")
+          : pricing.status === "error"
+            ? pricing.message
+            : "checking…",
+    },
+  ];
   return (
-    <div className="flex items-center gap-3 py-2">
-      <StatusDot state={state} />
-      <span className="w-20 text-sm font-semibold text-slate-600">{label}</span>
-      <span className="text-sm text-slate-800">{text}</span>
+    <div className="card-neon h-full p-6">
+      <div className="flex items-center justify-between">
+        <p className="eyebrow !text-slate-500">System status</p>
+        <span className="font-mono text-[10px] text-slate-400">live</span>
+      </div>
+      <div className="mt-3 divide-y divide-slate-200/70">
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-center gap-3 py-2.5">
+            <StatusDot ok={row.state.status === "ok"} loading={row.state.status === "loading"} />
+            <span className="w-14 font-mono text-xs font-semibold uppercase text-slate-500">{row.label}</span>
+            <span className="min-w-0 truncate text-sm text-slate-800">{row.text}</span>
+          </div>
+        ))}
+      </div>
+      <a
+        href="/api/docs"
+        target="_blank"
+        rel="noreferrer"
+        className="link-underline mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600"
+      >
+        <Icon name="code" className="h-4 w-4" /> Explore the REST API
+      </a>
     </div>
   );
 }
 
-function PricesText(data: PricingStatus): string {
-  const parts: string[] = [];
-  for (const snapshot of data.snapshots) {
-    const csp = snapshot.csp.toUpperCase();
-    parts.push(snapshot.fetched_at ? `${csp} ${new Date(snapshot.fetched_at).toLocaleDateString()}` : `${csp} not priced`);
-  }
-  return `${parts.join(" · ")} (${data.priced_services} services priced)`;
-}
-
-function Principles({ health, me, pricing }: { health: LoadState<HealthResponse>; me: LoadState<CurrentUser>; pricing: LoadState<PricingStatus> }) {
+function Principles({ health, pricing }: { health: LoadState<HealthResponse>; pricing: LoadState<PricingStatus> }) {
   return (
-    <section className="mx-auto grid max-w-6xl gap-10 px-4 pb-20 lg:grid-cols-[1.3fr_1fr]">
+    <section className="mx-auto grid max-w-7xl gap-10 px-4 py-20 lg:grid-cols-[1.3fr_1fr]">
       <div>
         <Reveal>
           <p className="eyebrow">Built to be trusted</p>
-          <h2 className="mt-2 text-3xl font-bold text-slate-900">Answers you can defend in review</h2>
+          <h2 className="mt-2 text-3xl font-bold text-slate-900">Answers you can defend in a design review</h2>
         </Reveal>
-        <div className="mt-8 space-y-4">
+        <div className="mt-8 space-y-3">
           {PRINCIPLES.map((principle, index) => (
             <Reveal key={principle.title} delayMs={index * 100}>
-              <div className="group flex gap-4 rounded-2xl p-3 transition hover:bg-white hover:shadow-soft">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-coral-50 text-coral-600 transition group-hover:bg-coral-500 group-hover:text-white">
+              <div className="group flex gap-4 rounded-2xl border border-transparent p-3 transition hover:border-slate-200 hover:bg-surface/60">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cyan-500/10 text-cyan-600 ring-1 ring-cyan-500/20 transition group-hover:bg-cyan-500 group-hover:text-white">
                   <Icon name={principle.icon} />
                 </span>
                 <div>
@@ -431,35 +633,51 @@ function Principles({ health, me, pricing }: { health: LoadState<HealthResponse>
         </div>
       </div>
       <Reveal delayMs={150}>
-        <div className="card h-full p-6">
-          <h2 className="text-sm font-bold uppercase tracking-[0.18em] text-slate-500">System status</h2>
-          <div className="mt-3 divide-y divide-sand-100">
-            <StatusRow label="Backend" state={health} render={(data) => `v${data.version}, database ${data.database}`} />
-            <StatusRow label="Signed in" state={me} render={(data) => `${data.name} (${data.auth_mode})`} />
-            <StatusRow label="Prices" state={pricing} render={PricesText} />
-          </div>
+        <SystemStatus health={health} pricing={pricing} />
+      </Reveal>
+    </section>
+  );
+}
+
+function TechStack() {
+  return (
+    <section className="mx-auto max-w-7xl px-4 pb-16">
+      <Reveal className="card p-6">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <p className="eyebrow !text-slate-500">Built with</p>
+          {STACK.map((item) => (
+            <span key={item} className="font-mono text-xs text-slate-600">
+              {item}
+            </span>
+          ))}
         </div>
       </Reveal>
     </section>
   );
 }
 
-/* ----------------------------------------------------------------- final call to action */
-
 function FinalCta() {
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-8">
+    <section className="mx-auto max-w-7xl px-4 pb-8">
       <Reveal>
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-coral-500 via-coral-600 to-sand-700 px-8 py-12 text-center shadow-glow sm:px-16">
-          <div className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 rounded-full bg-gold-300/30 blur-2xl animate-float" />
-          <CompassMark className="relative mx-auto h-12 w-12" />
-          <h2 className="relative mt-4 text-3xl font-bold text-snow">Ready to find your database?</h2>
-          <p className="relative mx-auto mt-2 max-w-xl text-coral-50">A Quick assessment takes about five minutes. You can refine it in Expert mode later.</p>
-          <div className="relative mt-6 flex flex-wrap justify-center gap-3">
-            <Link to="/assessments/new" className="btn bg-snow px-5 py-3 text-base text-coral-700 hover:-translate-y-0.5 hover:shadow-lift">
+        <div className="relative overflow-hidden rounded-3xl bg-night-900 px-8 py-14 text-center shadow-lift sm:px-16">
+          <div className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 animate-float rounded-full bg-brand-500/40 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -right-16 h-72 w-72 animate-float rounded-full bg-pink-500/30 blur-3xl [animation-delay:-3s]" />
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
+          <h2 className="relative text-3xl font-bold text-white sm:text-4xl">
+            Ready to find <span className="text-gradient">your</span> database?
+          </h2>
+          <p className="relative mx-auto mt-3 max-w-xl text-white/70">
+            About five minutes. No sign-up. Share the result with your team by link.
+          </p>
+          <div className="relative mt-7 flex flex-wrap justify-center gap-3">
+            <Link to="/assessments/new" className="btn-primary px-5 py-3 text-base">
               Start an assessment
             </Link>
-            <Link to="/migrations/new" className="btn border border-white/40 px-5 py-3 text-base text-snow hover:-translate-y-0.5 hover:bg-white/10">
+            <Link
+              to="/migrations/new"
+              className="btn border border-white/20 px-5 py-3 text-base text-white hover:-translate-y-0.5 hover:bg-white/10"
+            >
               Plan a migration
             </Link>
           </div>
@@ -470,19 +688,21 @@ function FinalCta() {
 }
 
 export default function Home() {
-  const health = useApiResource<HealthResponse>("/health");
-  const me = useApiResource<CurrentUser>("/me");
-  const pricing = useApiResource<PricingStatus>("/pricing/status");
-  const name = me.status === "ok" ? me.data.name : null;
+  const catalog = useLoad(fetchCatalog);
+  const samples = useLoad(fetchSamples);
+  const health = useLoad(() => apiGet<HealthResponse>("/health"));
+  const pricing = useLoad(() => apiGet<PricingStatus>("/pricing/status"));
 
   return (
     <div>
-      <Hero name={name} />
-      <StatsStrip pricing={pricing} />
+      <Hero />
+      <StatsStrip stats={catalog} />
+      <Samples samples={samples} />
       <Features />
-      <HowItWorks />
+      <Pipeline />
       <Databases />
-      <Principles health={health} me={me} pricing={pricing} />
+      <Principles health={health} pricing={pricing} />
+      <TechStack />
       <FinalCta />
     </div>
   );

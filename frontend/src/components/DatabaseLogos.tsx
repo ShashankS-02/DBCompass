@@ -17,7 +17,7 @@ import {
  */
 type LogoEntry = { name: string; icon: SimpleIcon } | { name: string; monogram: string; colour: string };
 
-export const DATABASE_LOGOS: LogoEntry[] = [
+const DATABASE_LOGOS: LogoEntry[] = [
   { name: "PostgreSQL", icon: siPostgresql },
   { name: "Oracle", monogram: "ORCL", colour: "#C74634" },
   { name: "MySQL", icon: siMysql },
@@ -56,7 +56,7 @@ function LogoGlyph({ entry }: { entry: LogoEntry }) {
 
 export function LogoTile({ entry }: { entry: LogoEntry }) {
   return (
-    <div className="group flex w-40 shrink-0 flex-col items-center gap-2 rounded-2xl border border-sand-200/80 bg-white px-4 py-5 shadow-soft transition duration-300 hover:-translate-y-1.5 hover:border-coral-200 hover:shadow-lift">
+    <div className="group flex w-40 shrink-0 flex-col items-center gap-2 rounded-2xl border border-sand-200/80 bg-surface px-4 py-5 shadow-soft transition duration-300 hover:-translate-y-1.5 hover:border-coral-200 hover:shadow-lift">
       <span className="grayscale transition duration-300 group-hover:scale-110 group-hover:grayscale-0">
         <LogoGlyph entry={entry} />
       </span>
@@ -74,7 +74,7 @@ export default function LogoMarquee() {
       {rows.map((row, rowIndex) => (
         <div key={rowIndex} className="group/row overflow-hidden">
           <div
-            className={`flex w-max py-2 animate-marquee group-hover/row:[animation-play-state:paused] ${rowIndex === 1 ? "[animation-direction:reverse]" : ""}`}
+            className={`flex w-max animate-marquee py-2 group-hover/row:[animation-play-state:paused] ${rowIndex === 1 ? "[animation-direction:reverse]" : ""}`}
           >
             {[...row, ...row].map((entry, index) => (
               <div key={`${entry.name}-${index}`} className="pr-4" aria-hidden={index >= row.length}>

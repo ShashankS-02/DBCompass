@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { fetchGuide, fetchGuides, type Guide, type GuideSummary } from "../api/help";
 import { fetchIntake, type DiscoveryQuery, type EngineFeature, type IntakeConfig } from "../api/intake";
-import { useAuth } from "../auth/AuthProvider";
 import MarkdownGuide from "../components/MarkdownGuide";
 import { PageLoader } from "../components/Loader";
 
@@ -20,7 +19,7 @@ function CopyButton({ text }: { text: string }) {
           window.setTimeout(() => setCopied(false), 1500);
         });
       }}
-      className="shrink-0 rounded-lg border border-white/15 px-2 py-0.5 text-[11px] font-semibold text-sand-100 hover:bg-white/10"
+      className="shrink-0 rounded-lg border border-white/15 px-2 py-0.5 text-[11px] font-semibold text-sand-100 hover:bg-surface/10"
     >
       {copied ? "Copied" : "Copy"}
     </button>
@@ -51,10 +50,17 @@ interface EngineEntry {
 
 function engineEntries(intake: IntakeConfig): EngineEntry[] {
   const entries: EngineEntry[] = [];
-  Object.entries(intake.org_support.engines).forEach(([id, engine]) => {
+  Object.entries(intake.engine_catalog.engines).forEach(([id, engine]) => {
     const list = intake.engine_features.engines[id];
     if (!list) return;
-    entries.push({ id, label: engine.label, status: engine.status, note: list.discovery_note, discovery: list.discovery ?? [], features: list.features });
+    entries.push({
+      id,
+      label: engine.label,
+      status: engine.status,
+      note: list.discovery_note,
+      discovery: list.discovery ?? [],
+      features: list.features,
+    });
   });
   return entries;
 }
@@ -96,8 +102,8 @@ function EngineView({ engine, featureId }: { engine: EngineEntry; featureId: str
       <div>
         <h1 className="text-2xl font-bold text-slate-900">{engine.label}</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Queries and commands that return metadata only (names, counts, sizes, settings). They never read table rows, so the results are safe to
-          paste into a ticket. Run them with a read-only DBA account; DBCompass never connects to a database.
+          Queries and commands that return metadata only (names, counts, sizes, settings). They never read table rows, so the results are
+          safe to paste into a ticket. Run them with a read-only DBA account; DBCompass never connects to a database.
         </p>
         {engine.note && <p className="mt-2 rounded-xl border border-gold-300 bg-gold-50 px-3 py-2 text-sm text-gold-900">{engine.note}</p>}
       </div>
@@ -120,7 +126,9 @@ function EngineView({ engine, featureId }: { engine: EngineEntry; featureId: str
 
       <section>
         <h2 className="text-lg font-bold text-slate-900">Features</h2>
-        <p className="text-xs text-slate-500">How to check whether the database uses each engine-specific feature. These are the features the intake checklist asks about.</p>
+        <p className="text-xs text-slate-500">
+          How to check whether the database uses each engine-specific feature. These are the features the intake checklist asks about.
+        </p>
         <div className="mt-3 space-y-3">
           {engine.features.map((feature) => (
             <article
@@ -139,14 +147,15 @@ function EngineView({ engine, featureId }: { engine: EngineEntry; featureId: str
 }
 
 function GuideView({ slug, summaries }: { slug: string; summaries: GuideSummary[] }) {
-  const { getAccessToken } = useAuth();
   const [guide, setGuide] = useState<Guide | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     setGuide(null);
     setError(null);
-    fetchGuide(slug, getAccessToken).then(setGuide).catch((loadError: Error) => setError(loadError.message));
-  }, [slug, getAccessToken]);
+    fetchGuide(slug)
+      .then(setGuide)
+      .catch((loadError: Error) => setError(loadError.message));
+  }, [slug]);
   const title = summaries.find((item) => item.slug === slug)?.title ?? "Guide";
   return (
     <div className="space-y-4">
@@ -197,9 +206,22 @@ function HelpHome({ engines, summaries }: { engines: EngineEntry[]; summaries: G
   );
 }
 
-function Sidebar({ engines, summaries, guide, db, feature, search, onSearch }: {
-  engines: EngineEntry[]; summaries: GuideSummary[]; guide: string | null; db: string | null; feature: string | null;
-  search: string; onSearch: (value: string) => void;
+function Sidebar({
+  engines,
+  summaries,
+  guide,
+  db,
+  feature,
+  search,
+  onSearch,
+}: {
+  engines: EngineEntry[];
+  summaries: GuideSummary[];
+  guide: string | null;
+  db: string | null;
+  feature: string | null;
+  search: string;
+  onSearch: (value: string) => void;
 }) {
   const [openEngines, setOpenEngines] = useState<Set<string>>(new Set(db ? [db] : []));
   useEffect(() => {
@@ -238,15 +260,34 @@ function Sidebar({ engines, summaries, guide, db, feature, search, onSearch }: {
       <p className="px-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">Databases</p>
       <ul className="mt-1 space-y-0.5">
         {engines.map((engine) => {
-          const featureHits = search ? engine.features.filter((item) => matches(item.label, search) || matches(item.how_to_check, search)) : engine.features;
-          const discoveryHits = search ? engine.discovery.filter((item) => matches(item.label, search) || matches(item.query, search)) : engine.discovery;
+          const featureHits = search
+            ? engine.features.filter((item) => matches(item.label, search) || matches(item.how_to_check, search))
+            : engine.features;
+          const discoveryHits = search
+            ? engine.discovery.filter((item) => matches(item.label, search) || matches(item.query, search))
+            : engine.discovery;
           if (search && !featureHits.length && !discoveryHits.length && !matches(engine.label, search)) return null;
           const open = Boolean(search) || openEngines.has(engine.id);
           return (
             <li key={engine.id}>
               <div className="flex items-center">
-                <button type="button" onClick={() => toggle(engine.id)} aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${engine.label}`} className="grid h-6 w-6 place-items-center rounded text-coral-500 hover:bg-sand-100">
-                  <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <button
+                  type="button"
+                  onClick={() => toggle(engine.id)}
+                  aria-expanded={open}
+                  aria-label={`${open ? "Collapse" : "Expand"} ${engine.label}`}
+                  className="grid h-6 w-6 place-items-center rounded text-coral-500 hover:bg-sand-100"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-90" : ""}`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
                     <path d="M9 6l6 6-6 6" />
                   </svg>
                 </button>
@@ -259,7 +300,10 @@ function Sidebar({ engines, summaries, guide, db, feature, search, onSearch }: {
                   <li className="px-2 pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Features</li>
                   {featureHits.map((item) => (
                     <li key={item.feature}>
-                      <Link to={`/help?db=${engine.id}&feature=${item.feature}`} className={`${linkClass(db === engine.id && feature === item.feature)} !text-xs`}>
+                      <Link
+                        to={`/help?db=${engine.id}&feature=${item.feature}`}
+                        className={`${linkClass(db === engine.id && feature === item.feature)} !text-xs`}
+                      >
                         {item.label}
                       </Link>
                     </li>
@@ -275,7 +319,6 @@ function Sidebar({ engines, summaries, guide, db, feature, search, onSearch }: {
 }
 
 export default function Help() {
-  const { getAccessToken } = useAuth();
   const [params] = useSearchParams();
   const [intake, setIntake] = useState<IntakeConfig | null>(null);
   const [summaries, setSummaries] = useState<GuideSummary[]>([]);
@@ -286,9 +329,13 @@ export default function Help() {
   const feature = params.get("feature");
 
   useEffect(() => {
-    fetchIntake(getAccessToken).then(setIntake).catch((loadError: Error) => setError(loadError.message));
-    fetchGuides(getAccessToken).then(setSummaries).catch(() => setSummaries([]));
-  }, [getAccessToken]);
+    fetchIntake()
+      .then(setIntake)
+      .catch((loadError: Error) => setError(loadError.message));
+    fetchGuides()
+      .then(setSummaries)
+      .catch(() => setSummaries([]));
+  }, []);
 
   const engines = useMemo(() => (intake ? engineEntries(intake) : []), [intake]);
   const engine = engines.find((item) => item.id === db) ?? null;

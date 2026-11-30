@@ -1,14 +1,6 @@
 import { apiGet, apiPost } from "./client";
 
-export type FieldType =
-  | "single_select"
-  | "multi_select"
-  | "number"
-  | "boolean"
-  | "text"
-  | "list"
-  | "money"
-  | "engine_version";
+export type FieldType = "single_select" | "multi_select" | "number" | "boolean" | "text" | "list" | "money" | "engine_version";
 
 export type FormMode = "quick" | "expert";
 
@@ -87,17 +79,12 @@ export interface ValidationReport {
   dimension_weights: Record<string, number>;
 }
 
-type TokenGetter = () => Promise<string | null>;
-
-export function fetchQuestions(mode: FormMode, getAccessToken: TokenGetter): Promise<QuestionSchema> {
-  return apiGet<QuestionSchema>(`/questions?mode=${mode}`, getAccessToken);
+export function fetchQuestions(mode: FormMode): Promise<QuestionSchema> {
+  return apiGet<QuestionSchema>(`/questions?mode=${mode}`);
 }
 
-export function validateRequirements(
-  requirements: RequirementsInput,
-  getAccessToken: TokenGetter,
-): Promise<ValidationReport> {
-  return apiPost<ValidationReport>("/requirements/validate", requirements, getAccessToken);
+export function validateRequirements(requirements: RequirementsInput): Promise<ValidationReport> {
+  return apiPost<ValidationReport>("/requirements/validate", requirements);
 }
 
 /** Human-readable form of an answer or default value, using option labels where possible. */
@@ -105,8 +92,7 @@ export function describeValue(question: Question | undefined, value: unknown): s
   if (value === null || value === undefined) {
     return "—";
   }
-  const labelFor = (optionValue: unknown) =>
-    question?.options.find((option) => option.value === optionValue)?.label ?? String(optionValue);
+  const labelFor = (optionValue: unknown) => question?.options.find((option) => option.value === optionValue)?.label ?? String(optionValue);
 
   if (Array.isArray(value)) {
     return value.map(labelFor).join(", ");
@@ -139,8 +125,7 @@ export function computeDimensionWeights(
 
   const weights: Record<string, number> = {};
   for (const slider of sliders) {
-    const fraction =
-      sliderTotal === 0 ? 1 / sliders.length : (priorities[slider.id] ?? slider.default) / sliderTotal;
+    const fraction = sliderTotal === 0 ? 1 / sliders.length : (priorities[slider.id] ?? slider.default) / sliderTotal;
     weights[slider.dimension] = (weights[slider.dimension] ?? 0) + sliderShare * fraction;
   }
   for (const [dimension, weight] of Object.entries(fixedWeights)) {

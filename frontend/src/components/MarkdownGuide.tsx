@@ -46,7 +46,12 @@ function MermaidDiagram({ source }: { source: string }) {
   if (!svg) {
     return <div className="skeleton h-40 w-full" aria-label="Loading diagram" />;
   }
-  return <div className="my-4 overflow-x-auto rounded-xl border border-sand-200 bg-white p-3 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return (
+    <div
+      className="my-4 overflow-x-auto rounded-xl border border-sand-200 bg-surface p-3 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full"
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
 }
 
 /** A guide written in Markdown (GitHub tables, code blocks, mermaid diagrams). */
@@ -92,7 +97,11 @@ export default function MarkdownGuide({ markdown }: { markdown: string }) {
             const text = String(children).replace(/\n$/, "");
             if (className === "language-mermaid") return <MermaidDiagram source={text} />;
             if (className) {
-              return <code className="block overflow-x-auto whitespace-pre rounded-xl bg-ink-900 p-3 font-mono text-xs text-sand-100">{text}</code>;
+              return (
+                <code className="block overflow-x-auto whitespace-pre rounded-xl bg-ink-900 p-3 font-mono text-xs text-sand-100">
+                  {text}
+                </code>
+              );
             }
             return <code className="rounded bg-sand-100 px-1 py-0.5 font-mono text-[12px] text-slate-800">{text}</code>;
           },

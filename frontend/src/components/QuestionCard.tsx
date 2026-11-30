@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Question, QuestionOption } from "../api/questions";
+import { CURRENCY_LABELS } from "../lib/money";
 
 interface QuestionCardProps {
   question: Question;
@@ -9,8 +10,7 @@ interface QuestionCardProps {
   defaultHint?: string;
 }
 
-const inputClass =
-  "btn-ghost px-3 py-1.5 text-slate-900 focus:border-slate-500 focus:outline-none";
+const inputClass = "btn-ghost px-3 py-1.5 text-slate-900 focus:border-slate-500 focus:outline-none";
 
 function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: string }) {
   return (
@@ -21,7 +21,7 @@ function Chip({ selected, onClick, children }: { selected: boolean; onClick: () 
       className={`rounded-full border px-3 py-1 text-sm font-medium transition duration-200 ${
         selected
           ? "scale-[1.03] border-coral-500 bg-coral-500 text-white shadow-soft"
-          : "border-sand-200 bg-white text-slate-700 hover:-translate-y-0.5 hover:border-coral-300 hover:text-coral-700 hover:shadow-soft"
+          : "border-sand-200 bg-surface text-slate-700 hover:-translate-y-0.5 hover:border-coral-300 hover:text-coral-700 hover:shadow-soft"
       }`}
     >
       {children}
@@ -208,8 +208,11 @@ function MoneyInput({ value, onChange }: QuestionCardProps) {
           }
         }}
       >
-        <option value="usd">USD / month</option>
-        <option value="inr">INR / month</option>
+        {Object.keys(CURRENCY_LABELS).map((code) => (
+          <option key={code} value={code}>
+            {code.toUpperCase()} / month
+          </option>
+        ))}
       </select>
     </div>
   );
@@ -223,11 +226,7 @@ function EngineVersionInput({ question, value, onChange }: QuestionCardProps) {
         className={inputClass}
         value={engineVersion.engine ?? ""}
         onChange={(event) =>
-          onChange(
-            event.target.value === ""
-              ? undefined
-              : { engine: event.target.value, version: engineVersion.version ?? null },
-          )
+          onChange(event.target.value === "" ? undefined : { engine: event.target.value, version: engineVersion.version ?? null })
         }
       >
         <option value="">Not specified</option>
@@ -244,9 +243,7 @@ function EngineVersionInput({ question, value, onChange }: QuestionCardProps) {
         maxLength={40}
         disabled={!engineVersion.engine || engineVersion.engine === "none"}
         value={engineVersion.version ?? ""}
-        onChange={(event) =>
-          onChange({ engine: engineVersion.engine, version: event.target.value === "" ? null : event.target.value })
-        }
+        onChange={(event) => onChange({ engine: engineVersion.engine, version: event.target.value === "" ? null : event.target.value })}
       />
     </div>
   );

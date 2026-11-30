@@ -28,7 +28,7 @@ export default function WhyNotPanel({ filteredOut, scores, recommendedIds }: Why
       <h2 className="font-medium text-slate-900">Why not…?</h2>
       <p className="mt-1 text-sm text-slate-600">Pick any service that was not recommended to see why.</p>
       <select
-        className="mt-3 w-full max-w-md btn-ghost px-3 py-1.5"
+        className="btn-ghost mt-3 w-full max-w-md px-3 py-1.5"
         value={selected}
         onChange={(event) => setSelected(event.target.value)}
         aria-label="Service to explain"
@@ -55,8 +55,8 @@ export default function WhyNotPanel({ filteredOut, scores, recommendedIds }: Why
       {selected && selectedScore && (
         <div className="mt-3 text-sm text-slate-700">
           <p>
-            Passed every hard filter but scored <span className="font-medium">{selectedScore.total_score}</span> as a primary
-            database; the best primary scored {topScore} (before adding any cache, search or analytics components).
+            Passed every hard filter but scored <span className="font-medium">{selectedScore.total_score}</span> as a primary database; the
+            best primary scored {topScore} (before adding any cache, search or analytics components).
           </p>
           {selectedScore.adjustments.length > 0 && (
             <ul className="mt-2 space-y-1">

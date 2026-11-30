@@ -3,8 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { createAssessment } from "../api/assessments";
 import { ApiError } from "../api/client";
 import { fetchIntake, type IntakeConfig } from "../api/intake";
-import { describeValue, fetchQuestions, validateRequirements, type Answers, type Question, type QuestionSchema, type ValidationReport } from "../api/questions";
-import { useAuth } from "../auth/AuthProvider";
+import {
+  describeValue,
+  fetchQuestions,
+  validateRequirements,
+  type Answers,
+  type Question,
+  type QuestionSchema,
+  type ValidationReport,
+} from "../api/questions";
 import { clearDraft, readDraft, useDraft } from "../hooks/useDraft";
 import ChoiceCards from "../components/intake/ChoiceCards";
 import { MultiChips, SingleChips } from "../components/intake/Chips";
@@ -34,10 +41,36 @@ const TRAFFIC_BUCKETS = [
 
 /** Fields the wizard asks itself; the optional expert survey hides them so nothing is asked twice. */
 const WIZARD_FIELDS = new Set([
-  "app.name", "app.origin", "app.vendor_name", "app.vendor_certified_db", "app.vendor_migration_support", "app.notes", "app.tier", "app.type",
-  "app.existing_db", "app.requested_engine", "data.shape", "data.proc_code", "data.special_features", "vol.current_gb", "geo.user_regions",
-  "pref.csp", "pref.licence_status", "team.source_skills", "team.target_skills", "team.capacity", "mig.source_platform", "mig.source_engine",
-  "mig.size_gb", "wl.peak_tps", "eco.languages", "sec.personal_data", "sec.compliance", "sec.network", "app.env", "cost.egress_gb_month",
+  "app.name",
+  "app.origin",
+  "app.vendor_name",
+  "app.vendor_certified_db",
+  "app.vendor_migration_support",
+  "app.notes",
+  "app.tier",
+  "app.type",
+  "app.existing_db",
+  "app.requested_engine",
+  "data.shape",
+  "data.proc_code",
+  "data.special_features",
+  "vol.current_gb",
+  "geo.user_regions",
+  "pref.csp",
+  "pref.licence_status",
+  "team.source_skills",
+  "team.target_skills",
+  "team.capacity",
+  "mig.source_platform",
+  "mig.source_engine",
+  "mig.size_gb",
+  "wl.peak_tps",
+  "eco.languages",
+  "sec.personal_data",
+  "sec.compliance",
+  "sec.network",
+  "app.env",
+  "cost.egress_gb_month",
   "cost.connection_proxy",
 ]);
 const YES_NO = [
@@ -114,15 +147,27 @@ function Block({ title, hint, children }: { title: string; hint?: string; childr
 }
 
 function EngineVersionPicker({
-  options, value, onChange, versionPlaceholder = "Version (optional)",
-}: { options: { value: string; label: string }[]; value: unknown; onChange: (value: { engine: string; version: string | null } | undefined) => void; versionPlaceholder?: string }) {
+  options,
+  value,
+  onChange,
+  versionPlaceholder = "Version (optional)",
+}: {
+  options: { value: string; label: string }[];
+  value: unknown;
+  onChange: (value: { engine: string; version: string | null } | undefined) => void;
+  versionPlaceholder?: string;
+}) {
   const engine = engineOf(value);
   return (
     <div className="space-y-3">
-      <SingleChips options={options} value={engine} onChange={(next) => onChange(next ? { engine: next, version: versionOf(value) || null } : undefined)} />
+      <SingleChips
+        options={options}
+        value={engine}
+        onChange={(next) => onChange(next ? { engine: next, version: versionOf(value) || null } : undefined)}
+      />
       {engine && (
         <input
-          className="btn-ghost w-48 px-3 py-1.5 animate-fade-up"
+          className="btn-ghost w-48 animate-fade-up px-3 py-1.5"
           placeholder={versionPlaceholder}
           value={versionOf(value)}
           maxLength={40}
@@ -138,17 +183,38 @@ function SizePicker({ value, onChange }: { value: number | undefined; onChange: 
   const custom = value !== undefined && !bucket;
   return (
     <div className="space-y-2">
-      <SingleChips options={SIZE_BUCKETS.map((item) => ({ value: String(item.gb), label: item.label }))} value={bucket ? String(bucket.gb) : undefined} onChange={(next) => onChange(next ? Number(next) : undefined)} />
+      <SingleChips
+        options={SIZE_BUCKETS.map((item) => ({ value: String(item.gb), label: item.label }))}
+        value={bucket ? String(bucket.gb) : undefined}
+        onChange={(next) => onChange(next ? Number(next) : undefined)}
+      />
       <label className="flex items-center gap-2 text-sm text-slate-600">
         or exactly
-        <input type="number" min={1} className="btn-ghost w-32 px-3 py-1" placeholder="GB" value={custom ? value : ""} onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)} />
+        <input
+          type="number"
+          min={1}
+          className="btn-ghost w-32 px-3 py-1"
+          placeholder="GB"
+          value={custom ? value : ""}
+          onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}
+        />
         GB
       </label>
     </div>
   );
 }
 
-function ExpertSurvey({ schema, answers, onAnswer, migrating }: { schema: QuestionSchema; answers: Answers; onAnswer: (id: string, value: unknown) => void; migrating: boolean }) {
+function ExpertSurvey({
+  schema,
+  answers,
+  onAnswer,
+  migrating,
+}: {
+  schema: QuestionSchema;
+  answers: Answers;
+  onAnswer: (id: string, value: unknown) => void;
+  migrating: boolean;
+}) {
   const [open, setOpen] = useState<string | null>(null);
   const sections = schema.sections
     .filter((section) => !section.migration_only || migrating)
@@ -160,8 +226,13 @@ function ExpertSurvey({ schema, answers, onAnswer, migrating }: { schema: Questi
         const answered = section.questions.filter((question) => answers[question.id] !== undefined).length;
         const isOpen = open === section.id;
         return (
-          <section key={section.id} className="rounded-xl border border-sand-200 bg-white">
-            <button type="button" onClick={() => setOpen(isOpen ? null : section.id)} aria-expanded={isOpen} className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm">
+          <section key={section.id} className="rounded-xl border border-sand-200 bg-surface">
+            <button
+              type="button"
+              onClick={() => setOpen(isOpen ? null : section.id)}
+              aria-expanded={isOpen}
+              className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm"
+            >
               <span className="font-medium text-slate-800">{section.title}</span>
               <span className="text-xs text-slate-500">
                 {answered}/{section.questions.length} {isOpen ? "▴" : "▾"}
@@ -170,7 +241,12 @@ function ExpertSurvey({ schema, answers, onAnswer, migrating }: { schema: Questi
             {isOpen && (
               <div className="animate-fade-up px-4 pb-2">
                 {section.questions.map((question) => (
-                  <QuestionCard key={question.id} question={question} value={answers[question.id]} onChange={(value) => onAnswer(question.id, value)} />
+                  <QuestionCard
+                    key={question.id}
+                    question={question}
+                    value={answers[question.id]}
+                    onChange={(value) => onAnswer(question.id, value)}
+                  />
                 ))}
               </div>
             )}
@@ -182,7 +258,6 @@ function ExpertSurvey({ schema, answers, onAnswer, migrating }: { schema: Questi
 }
 
 export default function Intake() {
-  const { getAccessToken } = useAuth();
   const navigate = useNavigate();
   const [schema, setSchema] = useState<QuestionSchema | null>(null);
   const [intake, setIntake] = useState<IntakeConfig | null>(null);
@@ -195,7 +270,7 @@ export default function Intake() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([fetchQuestions("expert", getAccessToken), fetchIntake(getAccessToken)])
+    Promise.all([fetchQuestions("expert"), fetchIntake()])
       .then(([loadedSchema, loadedIntake]) => {
         setSchema(loadedSchema);
         setIntake(loadedIntake);
@@ -207,7 +282,7 @@ export default function Intake() {
         });
       })
       .catch((error: Error) => setLoadError(error.message));
-  }, [getAccessToken]);
+  }, []);
 
   useDraft(DRAFT_KEY, draft);
 
@@ -241,14 +316,18 @@ export default function Intake() {
   };
 
   const engineOptions = useMemo(
-    () => (questions.get("app.requested_engine")?.options ?? []).filter((option) => option.value !== "none").map((option) => ({ value: option.value, label: option.label })),
+    () =>
+      (questions.get("app.requested_engine")?.options ?? [])
+        .filter((option) => option.value !== "none")
+        .map((option) => ({ value: option.value, label: option.label })),
     [questions],
   );
-  const optionsOf = (fieldId: string) => (questions.get(fieldId)?.options ?? []).map((option) => ({ value: option.value, label: option.label }));
+  const optionsOf = (fieldId: string) =>
+    (questions.get(fieldId)?.options ?? []).map((option) => ({ value: option.value, label: option.label }));
   const commercial = intake?.commercial_engines ?? [];
   const sourceEngine = engineOf(answers["mig.source_engine"]);
   const requestedEngine = engineOf(answers["app.requested_engine"]);
-  const supportOf = (engine: string | undefined) => (engine ? intake?.org_support.engines[engine] : undefined);
+  const supportOf = (engine: string | undefined) => (engine ? intake?.engine_catalog.engines[engine] : undefined);
 
   const input = useMemo(() => ({ mode: "expert" as const, migrating, answers, priorities }), [migrating, answers, priorities]);
 
@@ -256,7 +335,7 @@ export default function Intake() {
     setChecking(true);
     setSubmitError(null);
     try {
-      setReport(await validateRequirements(input, getAccessToken));
+      setReport(await validateRequirements(input));
     } catch (caught) {
       setSubmitError(caught instanceof ApiError && caught.detail ? caught.detail : (caught as Error).message);
     } finally {
@@ -274,7 +353,7 @@ export default function Intake() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const assessment = await createAssessment(input, getAccessToken);
+      const assessment = await createAssessment(input);
       clearDraft(DRAFT_KEY);
       navigate(`/assessments/${assessment.id}`);
     } catch (caught) {
@@ -284,9 +363,20 @@ export default function Intake() {
   };
 
   if (loadError) return <p className="text-rose-600">Could not load the questionnaire: {loadError}</p>;
-  if (!schema || !intake || !step) return <PageLoader label="Preparing the questionnaire" steps={["Loading questions", "Loading the supported-database list"]} />;
+  if (!schema || !intake || !step)
+    return <PageLoader label="Preparing the questionnaire" steps={["Loading questions", "Loading the supported-database list"]} />;
 
-  const frame = (props: { title: string; lead?: string; canContinue?: boolean; skip?: boolean; continueLabel?: string; children: React.ReactNode; aside?: React.ReactNode; onNext?: () => void; busy?: boolean }) => (
+  const frame = (props: {
+    title: string;
+    lead?: string;
+    canContinue?: boolean;
+    skip?: boolean;
+    continueLabel?: string;
+    children: React.ReactNode;
+    aside?: React.ReactNode;
+    onNext?: () => void;
+    busy?: boolean;
+  }) => (
     <StepFrame
       steps={steps}
       index={steps.indexOf(step)}
@@ -306,10 +396,16 @@ export default function Intake() {
 
   const header = (
     <div className="mx-auto mb-4 flex max-w-4xl flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-      <span>About 5 minutes. Every question has an “I don't know”; skipped answers are assumed from the criticality tier and shown as such.</span>
+      <span>
+        About 5 minutes. Every question has an “I don't know”; skipped answers are assumed from the criticality tier and shown as such.
+      </span>
       <span className="flex items-center gap-3">
-        {resumed && draft.step > 0 && <span className="rounded-full bg-gold-50 px-2 py-0.5 font-semibold text-gold-800">Resumed your draft</span>}
-        <button type="button" onClick={startOver} className="link-underline font-semibold text-slate-500 hover:text-coral-700">Start over</button>
+        {resumed && draft.step > 0 && (
+          <span className="rounded-full bg-gold-50 px-2 py-0.5 font-semibold text-gold-800">Resumed your draft</span>
+        )}
+        <button type="button" onClick={startOver} className="link-underline font-semibold text-slate-500 hover:text-coral-700">
+          Start over
+        </button>
       </span>
     </div>
   );
@@ -325,15 +421,31 @@ export default function Intake() {
       children: (
         <>
           <Block title="Application name">
-            <input className="btn-ghost w-full max-w-md px-3 py-2" placeholder="e.g. Order Management" maxLength={200} value={(answers["app.name"] as string) ?? ""} onChange={(event) => setAnswer("app.name", event.target.value || undefined)} />
+            <input
+              className="btn-ghost w-full max-w-md px-3 py-2"
+              placeholder="e.g. Order Management"
+              maxLength={200}
+              value={(answers["app.name"] as string) ?? ""}
+              onChange={(event) => setAnswer("app.name", event.target.value || undefined)}
+            />
           </Block>
           <Block title="Is this an existing application or a new one?">
             <ChoiceCards
               value={kind}
               onChange={(value) => setDraft((current) => ({ ...current, kind: value as AppKind }))}
               choices={[
-                { value: "existing", title: "Existing application", text: "It already runs on a database that must move to the cloud.", icon: <span className="text-lg">🗄️</span> },
-                { value: "new", title: "New application", text: "Nothing is built yet; we need the right database to start with.", icon: <span className="text-lg">✨</span> },
+                {
+                  value: "existing",
+                  title: "Existing application",
+                  text: "It already runs on a database that must move to the cloud.",
+                  icon: <span className="text-lg">🗄️</span>,
+                },
+                {
+                  value: "new",
+                  title: "New application",
+                  text: "Nothing is built yet; we need the right database to start with.",
+                  icon: <span className="text-lg">✨</span>,
+                },
               ]}
             />
           </Block>
@@ -358,23 +470,38 @@ export default function Intake() {
               onChange={(value) => setAnswers({ "mig.source_engine": value, "app.existing_db": value })}
               versionPlaceholder="Version, e.g. 19c or 2019"
             />
-            {source?.status === "sunset" && (
+            {source?.status === "legacy" && (
               <p className="mt-2 animate-fade-up rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                {source.label} is being retired in the organisation. {source.note}
+                {source.label} is a legacy engine with no managed cloud target. {source.note}
               </p>
             )}
           </Block>
           <Block title="Where does it run?">
-            <SingleChips options={optionsOf("mig.source_platform")} value={answers["mig.source_platform"] as string | undefined} onChange={(value) => setAnswer("mig.source_platform", value)} />
+            <SingleChips
+              options={optionsOf("mig.source_platform")}
+              value={answers["mig.source_platform"] as string | undefined}
+              onChange={(value) => setAnswer("mig.source_platform", value)}
+            />
           </Block>
           <Block title="How much data is in it?" hint="A rough bucket is fine; the plan uses it for transfer time and sizing.">
-            <SizePicker value={answers["mig.size_gb"] as number | undefined} onChange={(gb) => setAnswers({ "mig.size_gb": gb, "vol.current_gb": gb })} />
+            <SizePicker
+              value={answers["mig.size_gb"] as number | undefined}
+              onChange={(gb) => setAnswers({ "mig.size_gb": gb, "vol.current_gb": gb })}
+            />
           </Block>
           <Block title="How critical is the application?">
-            <SingleChips options={optionsOf("app.tier")} value={answers["app.tier"] as string | undefined} onChange={(value) => setAnswer("app.tier", value)} />
+            <SingleChips
+              options={optionsOf("app.tier")}
+              value={answers["app.tier"] as string | undefined}
+              onChange={(value) => setAnswer("app.tier", value)}
+            />
           </Block>
           <Block title="What kind of application is it?">
-            <SingleChips options={optionsOf("app.type")} value={answers["app.type"] as string | undefined} onChange={(value) => setAnswer("app.type", value)} />
+            <SingleChips
+              options={optionsOf("app.type")}
+              value={answers["app.type"] as string | undefined}
+              onChange={(value) => setAnswer("app.type", value)}
+            />
           </Block>
         </>
       ),
@@ -392,19 +519,53 @@ export default function Intake() {
         <>
           <Block title="Engine features in use">
             {checklist ? (
-              <FeatureChecklist engineLabel={sourceLabel} discoveryNote={checklist.discovery_note} features={checklist.features} selected={selected} onChange={(next) => setAnswer("data.special_features", next)} />
+              <FeatureChecklist
+                engineLabel={sourceLabel}
+                discoveryNote={checklist.discovery_note}
+                features={checklist.features}
+                selected={selected}
+                onChange={(next) => setAnswer("data.special_features", next)}
+              />
             ) : (
-              <MultiChips options={optionsOf("data.special_features")} value={selected} onChange={(next) => setAnswer("data.special_features", next)} />
+              <MultiChips
+                options={optionsOf("data.special_features")}
+                value={selected}
+                onChange={(next) => setAnswer("data.special_features", next)}
+              />
             )}
           </Block>
-          <Block title="Stored procedures and in-database code" hint="PL/SQL, T-SQL, PL/pgSQL, SQL PL… how much business logic lives in the database?">
-            <SingleChips options={optionsOf("data.proc_code")} value={answers["data.proc_code"] as string | undefined} onChange={(value) => setAnswer("data.proc_code", value)} />
+          <Block
+            title="Stored procedures and in-database code"
+            hint="PL/SQL, T-SQL, PL/pgSQL, SQL PL… how much business logic lives in the database?"
+          >
+            <SingleChips
+              options={optionsOf("data.proc_code")}
+              value={answers["data.proc_code"] as string | undefined}
+              onChange={(value) => setAnswer("data.proc_code", value)}
+            />
           </Block>
-          <Block title="Data shape" hint="Most existing databases are relational; tick more if the application also stores documents, time series or search indexes.">
-            <MultiChips options={optionsOf("data.shape")} value={(answers["data.shape"] as string[] | undefined) ?? []} onChange={(next) => setAnswer("data.shape", next)} />
+          <Block
+            title="Data shape"
+            hint="Most existing databases are relational; tick more if the application also stores documents, time series or search indexes."
+          >
+            <MultiChips
+              options={optionsOf("data.shape")}
+              value={(answers["data.shape"] as string[] | undefined) ?? []}
+              onChange={(next) => setAnswer("data.shape", next)}
+            />
           </Block>
-          <Block title="Anything else the reviewer should know" hint="Exceptions, special expectations, batch windows, downstream feeds. Metadata only, never customer data.">
-            <textarea className="btn-ghost w-full px-3 py-2" rows={3} maxLength={2000} placeholder="e.g. nightly batch 01:00–04:00; three ETL feeds read directly from tables" value={(answers["app.notes"] as string) ?? ""} onChange={(event) => setAnswer("app.notes", event.target.value || undefined)} />
+          <Block
+            title="Anything else the reviewer should know"
+            hint="Exceptions, special expectations, batch windows, downstream feeds. Metadata only, never customer data."
+          >
+            <textarea
+              className="btn-ghost w-full px-3 py-2"
+              rows={3}
+              maxLength={2000}
+              placeholder="e.g. nightly batch 01:00–04:00; three ETL feeds read directly from tables"
+              value={(answers["app.notes"] as string) ?? ""}
+              onChange={(event) => setAnswer("app.notes", event.target.value || undefined)}
+            />
           </Block>
         </>
       ),
@@ -414,7 +575,7 @@ export default function Intake() {
   if (step.id === "ownership") {
     const origin = answers["app.origin"] as string | undefined;
     const vendorSupport = answers["app.vendor_migration_support"] as string | undefined;
-    // Team readiness is asked only when a vendor will not (or may not) help; internal teams are not asked (M11).
+    // Team readiness is asked only when a vendor will not (or may not) help; in-house teams are not asked (M11).
     const askTeam = origin === "vendor" && vendorSupport === "no_support";
     const vendorNamed = origin !== "vendor" || Boolean((answers["app.vendor_name"] as string | undefined)?.trim());
     body = frame({
@@ -427,22 +588,53 @@ export default function Intake() {
           <Block title="Who builds and supports the application?">
             <ChoiceCards
               value={origin}
-              onChange={(value) => setAnswers({ "app.origin": value, ...(value === "internal" ? { "app.vendor_name": undefined, "app.vendor_migration_support": undefined, "team.source_skills": undefined, "team.target_skills": undefined, "team.capacity": undefined } : {}) })}
+              onChange={(value) =>
+                setAnswers({
+                  "app.origin": value,
+                  ...(value === "internal"
+                    ? {
+                        "app.vendor_name": undefined,
+                        "app.vendor_migration_support": undefined,
+                        "team.source_skills": undefined,
+                        "team.target_skills": undefined,
+                        "team.capacity": undefined,
+                      }
+                    : {}),
+                })
+              }
               choices={[
-                { value: "internal", title: "Internal team", text: "We own the code and the schema." },
+                { value: "internal", title: "Our own team", text: "We own the code and the schema." },
                 { value: "vendor", title: "A vendor", text: "Bought or built for us; the vendor owns the code." },
               ]}
             />
           </Block>
           {origin === "vendor" && (
             <div className="animate-fade-up space-y-6">
-              <Block title="Vendor name" hint="Required for a vendor application; it goes in the plan and the justification packet.">
-                <input className="btn-ghost w-full max-w-sm px-3 py-2" maxLength={200} placeholder="e.g. Acme Software" value={(answers["app.vendor_name"] as string) ?? ""} onChange={(event) => setAnswer("app.vendor_name", event.target.value || undefined)} />
+              <Block title="Vendor name" hint="Required for a vendor application; it goes in the migration plan.">
+                <input
+                  className="btn-ghost w-full max-w-sm px-3 py-2"
+                  maxLength={200}
+                  placeholder="e.g. Acme Software"
+                  value={(answers["app.vendor_name"] as string) ?? ""}
+                  onChange={(event) => setAnswer("app.vendor_name", event.target.value || undefined)}
+                />
               </Block>
               <Block title="Will the vendor support the migration?">
-                <SingleChips options={optionsOf("app.vendor_migration_support")} value={vendorSupport} onChange={(value) => setAnswer("app.vendor_migration_support", value)} />
-                {vendorSupport === "yes_supported" && <p className="mt-2 text-xs text-emerald-800">Good: the team readiness check is not needed. Ask the vendor for the certified target platforms in writing.</p>}
-                {vendorSupport === "unknown" && <p className="mt-2 text-xs text-slate-500">Ask them; until then DBCompass checks the in-house team as if the answer were no.</p>}
+                <SingleChips
+                  options={optionsOf("app.vendor_migration_support")}
+                  value={vendorSupport}
+                  onChange={(value) => setAnswer("app.vendor_migration_support", value)}
+                />
+                {vendorSupport === "yes_supported" && (
+                  <p className="mt-2 text-xs text-emerald-800">
+                    Good: the team readiness check is not needed. Ask the vendor for the certified target platforms in writing.
+                  </p>
+                )}
+                {vendorSupport === "unknown" && (
+                  <p className="mt-2 text-xs text-slate-500">
+                    Ask them; until then DBCompass checks the in-house team as if the answer were no.
+                  </p>
+                )}
               </Block>
             </div>
           )}
@@ -451,7 +643,11 @@ export default function Intake() {
               <p className="text-sm font-semibold text-slate-800">Can the team do it? Three quick questions.</p>
               {["team.source_skills", "team.target_skills", "team.capacity"].map((fieldId) => (
                 <Block key={fieldId} title={questions.get(fieldId)?.label ?? fieldId}>
-                  <SingleChips options={optionsOf(fieldId)} value={answers[fieldId] as string | undefined} onChange={(value) => setAnswer(fieldId, value)} />
+                  <SingleChips
+                    options={optionsOf(fieldId)}
+                    value={answers[fieldId] as string | undefined}
+                    onChange={(value) => setAnswer(fieldId, value)}
+                  />
                 </Block>
               ))}
             </div>
@@ -470,19 +666,42 @@ export default function Intake() {
       children: (
         <>
           <Block title="Database you have in mind">
-            <EngineVersionPicker options={engineOptions} value={answers["app.requested_engine"]} onChange={(value) => setAnswers({ "app.requested_engine": value, ...(value ? {} : { "pref.licence_status": undefined }) })} />
-            {requested?.status === "sunset" && <p className="mt-2 animate-fade-up text-xs text-amber-800">{requested.label} is being retired in the organisation and is not offered as a target.</p>}
+            <EngineVersionPicker
+              options={engineOptions}
+              value={answers["app.requested_engine"]}
+              onChange={(value) => setAnswers({ "app.requested_engine": value, ...(value ? {} : { "pref.licence_status": undefined }) })}
+            />
+            {requested?.status === "legacy" && (
+              <p className="mt-2 animate-fade-up text-xs text-amber-800">
+                {requested.label} is a legacy engine and is not offered as a target.
+              </p>
+            )}
           </Block>
           {licensed && (
-            <Block title="Licences" hint="This engine needs a commercial licence; a short justification is required before a request is approved.">
-              <SingleChips options={optionsOf("pref.licence_status")} value={answers["pref.licence_status"] as string | undefined} onChange={(value) => setAnswer("pref.licence_status", value)} />
+            <Block
+              title="Licences"
+              hint="This engine needs a commercial licence; DBCompass prices it in and compares it with licence-free options."
+            >
+              <SingleChips
+                options={optionsOf("pref.licence_status")}
+                value={answers["pref.licence_status"] as string | undefined}
+                onChange={(value) => setAnswer("pref.licence_status", value)}
+              />
             </Block>
           )}
           <Block title="Preferred cloud provider">
-            <SingleChips options={optionsOf("pref.csp")} value={answers["pref.csp"] as string | undefined} onChange={(value) => setAnswer("pref.csp", value)} />
+            <SingleChips
+              options={optionsOf("pref.csp")}
+              value={answers["pref.csp"] as string | undefined}
+              onChange={(value) => setAnswer("pref.csp", value)}
+            />
           </Block>
           <Block title="Where are the users?">
-            <MultiChips options={optionsOf("geo.user_regions")} value={(answers["geo.user_regions"] as string[] | undefined) ?? []} onChange={(next) => setAnswer("geo.user_regions", next)} />
+            <MultiChips
+              options={optionsOf("geo.user_regions")}
+              value={(answers["geo.user_regions"] as string[] | undefined) ?? []}
+              onChange={(next) => setAnswer("geo.user_regions", next)}
+            />
           </Block>
         </>
       ),
@@ -500,32 +719,60 @@ export default function Intake() {
       skip: origin !== "vendor",
       children: (
         <>
-          <Block title="Is the application built by a vendor or by an internal team?">
+          <Block title="Is the application built by a vendor or by your own team?">
             <ChoiceCards
               value={origin}
-              onChange={(value) => setAnswers({ "app.origin": value, ...(value === "internal" ? { "app.vendor_name": undefined, "app.vendor_certified_db": undefined } : {}) })}
+              onChange={(value) =>
+                setAnswers({
+                  "app.origin": value,
+                  ...(value === "internal" ? { "app.vendor_name": undefined, "app.vendor_certified_db": undefined } : {}),
+                })
+              }
               choices={[
-                { value: "internal", title: "Internal team", text: "We choose the database freely." },
+                { value: "internal", title: "Our own team", text: "We choose the database freely." },
                 { value: "vendor", title: "A vendor", text: "Built or bought; the vendor may dictate the database." },
               ]}
             />
           </Block>
           {origin === "vendor" && (
             <div className="animate-fade-up space-y-6">
-              <Block title="Vendor name" hint="Required for a vendor application; it goes in the plan and the justification packet.">
-                <input className="btn-ghost w-full max-w-sm px-3 py-2" maxLength={200} placeholder="e.g. Acme Software" value={(answers["app.vendor_name"] as string) ?? ""} onChange={(event) => setAnswer("app.vendor_name", event.target.value || undefined)} />
+              <Block title="Vendor name" hint="Required for a vendor application; it goes in the migration plan.">
+                <input
+                  className="btn-ghost w-full max-w-sm px-3 py-2"
+                  maxLength={200}
+                  placeholder="e.g. Acme Software"
+                  value={(answers["app.vendor_name"] as string) ?? ""}
+                  onChange={(event) => setAnswer("app.vendor_name", event.target.value || undefined)}
+                />
               </Block>
-              <Block title="Has the vendor said which database the application is built for?" hint="Leave empty if they have not. A certified engine is strongly favoured and counts as evidence in the justification.">
+              <Block
+                title="Has the vendor said which database the application is built for?"
+                hint="Leave empty if they have not. A certified engine is strongly favoured and counts in the justification."
+              >
                 <EngineVersionPicker
                   options={engineOptions}
                   value={answers["app.vendor_certified_db"]}
-                  onChange={(value) => setAnswers({ "app.vendor_certified_db": value, "app.requested_engine": value, ...(value && commercial.includes(value.engine) ? {} : { "pref.licence_status": undefined }) })}
+                  onChange={(value) =>
+                    setAnswers({
+                      "app.vendor_certified_db": value,
+                      "app.requested_engine": value,
+                      ...(value && commercial.includes(value.engine) ? {} : { "pref.licence_status": undefined }),
+                    })
+                  }
                 />
-                {certifiedSupport?.status === "sunset" && <p className="mt-2 animate-fade-up text-xs text-amber-800">{certifiedSupport.label} is being retired in the organisation and is not offered as a target.</p>}
+                {certifiedSupport?.status === "legacy" && (
+                  <p className="mt-2 animate-fade-up text-xs text-amber-800">
+                    {certifiedSupport.label} is a legacy engine and is not offered as a target.
+                  </p>
+                )}
                 {certified && commercial.includes(certified) && (
                   <div className="mt-3 animate-fade-up">
                     <p className="mb-1 text-xs text-slate-500">This engine needs a commercial licence.</p>
-                    <SingleChips options={optionsOf("pref.licence_status")} value={answers["pref.licence_status"] as string | undefined} onChange={(value) => setAnswer("pref.licence_status", value)} />
+                    <SingleChips
+                      options={optionsOf("pref.licence_status")}
+                      value={answers["pref.licence_status"] as string | undefined}
+                      onChange={(value) => setAnswer("pref.licence_status", value)}
+                    />
                   </div>
                 )}
               </Block>
@@ -546,34 +793,71 @@ export default function Intake() {
       children: (
         <>
           <Block title="How critical will the application be?">
-            <SingleChips options={optionsOf("app.tier")} value={answers["app.tier"] as string | undefined} onChange={(value) => setAnswer("app.tier", value)} />
+            <SingleChips
+              options={optionsOf("app.tier")}
+              value={answers["app.tier"] as string | undefined}
+              onChange={(value) => setAnswer("app.tier", value)}
+            />
           </Block>
           <Block title="What kind of application is it?">
-            <SingleChips options={optionsOf("app.type")} value={answers["app.type"] as string | undefined} onChange={(value) => setAnswer("app.type", value)} />
+            <SingleChips
+              options={optionsOf("app.type")}
+              value={answers["app.type"] as string | undefined}
+              onChange={(value) => setAnswer("app.type", value)}
+            />
           </Block>
-          <Block title="What shape is the data?" hint="Tick every shape the application needs; DBCompass combines databases when one is not enough.">
-            <MultiChips options={optionsOf("data.shape")} value={(answers["data.shape"] as string[] | undefined) ?? []} onChange={(next) => setAnswer("data.shape", next)} />
+          <Block
+            title="What shape is the data?"
+            hint="Tick every shape the application needs; DBCompass combines databases when one is not enough."
+          >
+            <MultiChips
+              options={optionsOf("data.shape")}
+              value={(answers["data.shape"] as string[] | undefined) ?? []}
+              onChange={(next) => setAnswer("data.shape", next)}
+            />
           </Block>
           <Block title="Expected data size in year one">
             <SizePicker value={answers["vol.current_gb"] as number | undefined} onChange={(gb) => setAnswer("vol.current_gb", gb)} />
           </Block>
           <Block title="Expected peak traffic">
-            <SingleChips options={TRAFFIC_BUCKETS.map((item) => ({ value: String(item.tps), label: item.label }))} value={tps !== undefined ? String(tps) : undefined} onChange={(value) => setAnswer("wl.peak_tps", value ? Number(value) : undefined)} />
+            <SingleChips
+              options={TRAFFIC_BUCKETS.map((item) => ({ value: String(item.tps), label: item.label }))}
+              value={tps !== undefined ? String(tps) : undefined}
+              onChange={(value) => setAnswer("wl.peak_tps", value ? Number(value) : undefined)}
+            />
           </Block>
           <Block title="Where are the users?">
-            <MultiChips options={optionsOf("geo.user_regions")} value={(answers["geo.user_regions"] as string[] | undefined) ?? []} onChange={(next) => setAnswer("geo.user_regions", next)} />
+            <MultiChips
+              options={optionsOf("geo.user_regions")}
+              value={(answers["geo.user_regions"] as string[] | undefined) ?? []}
+              onChange={(next) => setAnswer("geo.user_regions", next)}
+            />
           </Block>
           <Block title="Preferred cloud provider">
-            <SingleChips options={optionsOf("pref.csp")} value={answers["pref.csp"] as string | undefined} onChange={(value) => setAnswer("pref.csp", value)} />
+            <SingleChips
+              options={optionsOf("pref.csp")}
+              value={answers["pref.csp"] as string | undefined}
+              onChange={(value) => setAnswer("pref.csp", value)}
+            />
           </Block>
           {!vendorChoseEngine && (
             <Block title="Do you already have a database in mind? (optional)">
-              <EngineVersionPicker options={engineOptions} value={answers["app.requested_engine"]} onChange={(value) => setAnswers({ "app.requested_engine": value, ...(value ? {} : { "pref.licence_status": undefined }) })} />
-              {requested?.status === "sunset" && <p className="mt-2 text-xs text-amber-800">{requested.label} is being retired in the organisation and is not offered as a target.</p>}
+              <EngineVersionPicker
+                options={engineOptions}
+                value={answers["app.requested_engine"]}
+                onChange={(value) => setAnswers({ "app.requested_engine": value, ...(value ? {} : { "pref.licence_status": undefined }) })}
+              />
+              {requested?.status === "legacy" && (
+                <p className="mt-2 text-xs text-amber-800">{requested.label} is a legacy engine and is not offered as a target.</p>
+              )}
               {requestedEngine && commercial.includes(requestedEngine) && (
                 <div className="mt-3 animate-fade-up">
                   <p className="mb-1 text-xs text-slate-500">This engine needs a commercial licence. Do we already own enough?</p>
-                  <SingleChips options={optionsOf("pref.licence_status")} value={answers["pref.licence_status"] as string | undefined} onChange={(value) => setAnswer("pref.licence_status", value)} />
+                  <SingleChips
+                    options={optionsOf("pref.licence_status")}
+                    value={answers["pref.licence_status"] as string | undefined}
+                    onChange={(value) => setAnswer("pref.licence_status", value)}
+                  />
                 </div>
               )}
             </Block>
@@ -592,28 +876,79 @@ export default function Intake() {
       lead: "Languages, data sensitivity and the environment it runs in. These change the design and the price.",
       children: (
         <>
-          <Block title="Languages and frameworks used" hint="Tick everything that talks to the database; it decides drivers, ORMs and how much code a migration touches.">
-            <MultiChips options={optionsOf("eco.languages")} value={(answers["eco.languages"] as string[] | undefined) ?? []} onChange={(next) => setAnswer("eco.languages", next)} />
+          <Block
+            title="Languages and frameworks used"
+            hint="Tick everything that talks to the database; it decides drivers, ORMs and how much code a migration touches."
+          >
+            <MultiChips
+              options={optionsOf("eco.languages")}
+              value={(answers["eco.languages"] as string[] | undefined) ?? []}
+              onChange={(next) => setAnswer("eco.languages", next)}
+            />
           </Block>
-          <Block title="Does the application hold personal data?" hint="Customer or employee data turns on customer-managed keys, auditing and masking by default.">
-            <SingleChips options={optionsOf("sec.personal_data")} value={personal} onChange={(value) => setAnswer("sec.personal_data", value)} />
-            {personal && personal !== "none" && <p className="mt-2 animate-fade-up text-xs text-teal-800">Encryption with your own keys, database auditing and data masking will be assumed on. Change them in the expert survey if that is wrong.</p>}
+          <Block
+            title="Does the application hold personal data?"
+            hint="Customer or employee data turns on customer-managed keys, auditing and masking by default."
+          >
+            <SingleChips
+              options={optionsOf("sec.personal_data")}
+              value={personal}
+              onChange={(value) => setAnswer("sec.personal_data", value)}
+            />
+            {personal && personal !== "none" && (
+              <p className="mt-2 animate-fade-up text-xs text-teal-800">
+                Encryption with your own keys, database auditing and data masking will be assumed on. Change them in the expert survey if
+                that is wrong.
+              </p>
+            )}
           </Block>
           <Block title="Compliance regimes that apply">
-            <MultiChips options={optionsOf("sec.compliance")} value={(answers["sec.compliance"] as string[] | undefined) ?? []} onChange={(next) => setAnswer("sec.compliance", next)} />
+            <MultiChips
+              options={optionsOf("sec.compliance")}
+              value={(answers["sec.compliance"] as string[] | undefined) ?? []}
+              onChange={(next) => setAnswer("sec.compliance", next)}
+            />
           </Block>
-          <Block title="Environments needed" hint="Each environment adds to the monthly cost (UAT at half, Dev at a quarter of production).">
-            <MultiChips options={optionsOf("app.env")} value={(answers["app.env"] as string[] | undefined) ?? []} onChange={(next) => setAnswer("app.env", next)} />
+          <Block
+            title="Environments needed"
+            hint="Each environment adds to the monthly cost (UAT at half, Dev at a quarter of production)."
+          >
+            <MultiChips
+              options={optionsOf("app.env")}
+              value={(answers["app.env"] as string[] | undefined) ?? []}
+              onChange={(next) => setAnswer("app.env", next)}
+            />
           </Block>
           <Block title="How is the database reached?" hint="Private access adds private endpoints to the bill.">
-            <SingleChips options={optionsOf("sec.network")} value={answers["sec.network"] as string | undefined} onChange={(value) => setAnswer("sec.network", value)} />
+            <SingleChips
+              options={optionsOf("sec.network")}
+              value={answers["sec.network"] as string | undefined}
+              onChange={(value) => setAnswer("sec.network", value)}
+            />
           </Block>
-          <Block title="Connection pooling proxy in front of the database?" hint="RDS Proxy, PgBouncer or the service's own pooler. Recommended for tier 0 and 1 applications with many connections.">
-            <SingleChips options={YES_NO} value={proxy === undefined ? undefined : proxy ? "yes" : "no"} onChange={(value) => setAnswer("cost.connection_proxy", value === undefined ? undefined : value === "yes")} />
+          <Block
+            title="Connection pooling proxy in front of the database?"
+            hint="RDS Proxy, PgBouncer or the service's own pooler. Recommended for tier 0 and 1 applications with many connections."
+          >
+            <SingleChips
+              options={YES_NO}
+              value={proxy === undefined ? undefined : proxy ? "yes" : "no"}
+              onChange={(value) => setAnswer("cost.connection_proxy", value === undefined ? undefined : value === "yes")}
+            />
           </Block>
-          <Block title="Data leaving the cloud each month" hint="Internet or cross-cloud egress in GB (reports, feeds, API responses). Leave empty for the tier default.">
+          <Block
+            title="Data leaving the cloud each month"
+            hint="Internet or cross-cloud egress in GB (reports, feeds, API responses). Leave empty for the tier default."
+          >
             <label className="flex items-center gap-2 text-sm text-slate-600">
-              <input type="number" min={0} className="btn-ghost w-36 px-3 py-1" placeholder="GB" value={egress ?? ""} onChange={(event) => setAnswer("cost.egress_gb_month", event.target.value ? Number(event.target.value) : undefined)} />
+              <input
+                type="number"
+                min={0}
+                className="btn-ghost w-36 px-3 py-1"
+                placeholder="GB"
+                value={egress ?? ""}
+                onChange={(event) => setAnswer("cost.egress_gb_month", event.target.value ? Number(event.target.value) : undefined)}
+              />
               GB a month
             </label>
           </Block>
@@ -629,9 +964,16 @@ export default function Intake() {
       skip: false,
       children: (
         <>
-          <PrioritySliders sliders={schema.priority_sliders} fixedWeights={schema.fixed_dimension_weights} priorities={priorities} onChange={(next) => setDraft((current) => ({ ...current, priorities: next }))} />
+          <PrioritySliders
+            sliders={schema.priority_sliders}
+            fixedWeights={schema.fixed_dimension_weights}
+            priorities={priorities}
+            onChange={(next) => setDraft((current) => ({ ...current, priorities: next }))}
+          />
           <details className="rounded-2xl border border-dashed border-sand-300 bg-sand-50/50 p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-slate-800">Expert survey (optional) — availability, security, operations, budget and more</summary>
+            <summary className="cursor-pointer text-sm font-semibold text-slate-800">
+              Expert survey (optional) — availability, security, operations, budget and more
+            </summary>
             <p className="mb-3 mt-1 text-xs text-slate-500">Anything you leave empty is assumed from the criticality tier.</p>
             <ExpertSurvey schema={schema} answers={answers} onAnswer={setAnswer} migrating={migrating} />
           </details>
@@ -671,12 +1013,15 @@ export default function Intake() {
             </ul>
           )}
           {report && report.assumed_fields.length > 0 && (
-            <details className="rounded-xl border border-sand-200 bg-white p-3 text-sm">
-              <summary className="cursor-pointer font-semibold text-slate-800">{report.assumed_fields.length} answers will be assumed</summary>
+            <details className="rounded-xl border border-sand-200 bg-surface p-3 text-sm">
+              <summary className="cursor-pointer font-semibold text-slate-800">
+                {report.assumed_fields.length} answers will be assumed
+              </summary>
               <ul className="mt-2 space-y-1 text-slate-700">
                 {report.assumed_fields.map((field) => (
                   <li key={field.field_id}>
-                    {questions.get(field.field_id)?.label ?? field.field_id}: <span className="font-medium">{describeValue(questions.get(field.field_id), field.value)}</span>
+                    {questions.get(field.field_id)?.label ?? field.field_id}:{" "}
+                    <span className="font-medium">{describeValue(questions.get(field.field_id), field.value)}</span>
                     <span className="text-xs text-slate-500"> ({field.reason})</span>
                   </li>
                 ))}
@@ -684,7 +1029,18 @@ export default function Intake() {
             </details>
           )}
           {submitError && <p className="text-sm text-rose-600">{submitError}</p>}
-          {submitting && <BusyOverlay label="Finding your database" steps={["Validating answers", "Filtering services", "Scoring seven dimensions", "Sizing and pricing", "Checking the supported list"]} />}
+          {submitting && (
+            <BusyOverlay
+              label="Finding your database"
+              steps={[
+                "Validating answers",
+                "Filtering services",
+                "Scoring seven dimensions",
+                "Sizing and pricing",
+                "Checking the supported list",
+              ]}
+            />
+          )}
         </>
       ),
     });

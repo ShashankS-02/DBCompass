@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
 import { apiGet, type CurrentUser } from "../api/client";
-import { useAuth } from "./AuthProvider";
 
-/** The signed-in user from /api/me (roles decide what the request pages offer), or null while loading. */
+/** This browser's workspace identity from /api/me (used to tell your own results from shared ones). */
 export function useMe(): CurrentUser | null {
-  const { getAccessToken } = useAuth();
   const [me, setMe] = useState<CurrentUser | null>(null);
   useEffect(() => {
-    apiGet<CurrentUser>("/me", getAccessToken)
+    apiGet<CurrentUser>("/me")
       .then(setMe)
       .catch(() => setMe(null));
-  }, [getAccessToken]);
+  }, []);
   return me;
 }

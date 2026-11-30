@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "../api/client";
 import { askQuestion, createExplanation, fetchExplanation, type AnswerOut, type Explanation } from "../api/explain";
-import { useAuth } from "../auth/AuthProvider";
 import { Spinner } from "./Loader";
 
-const SUGGESTED_QUESTIONS = ["Why is the top option ranked first?", "How do the top options compare on cost?", "Which answers were assumed?"];
+const SUGGESTED_QUESTIONS = [
+  "Why is the top option ranked first?",
+  "How do the top options compare on cost?",
+  "Which answers were assumed?",
+];
 
 function SourceBadge({ explanation }: { explanation: Explanation }) {
   if (explanation.source === "llm") {
@@ -38,7 +41,6 @@ function errorText(caught: unknown): string {
 }
 
 function AskBox({ assessmentId }: { assessmentId: string }) {
-  const { getAccessToken } = useAuth();
   const [question, setQuestion] = useState("");
   const [answers, setAnswers] = useState<AnswerOut[]>([]);
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,7 @@ function AskBox({ assessmentId }: { assessmentId: string }) {
     setBusy(true);
     setError(null);
     try {
-      const answer = await askQuestion(assessmentId, text.trim(), getAccessToken);
+      const answer = await askQuestion(assessmentId, text.trim());
       setAnswers((current) => [answer, ...current]);
       setQuestion("");
     } catch (caught) {
@@ -115,7 +117,6 @@ function AskBox({ assessmentId }: { assessmentId: string }) {
 
 /** "Explain this result": saved AI explanation, or generate one on request; plus grounded Q&A. */
 export default function ExplanationPanel({ assessmentId }: { assessmentId: string }) {
-  const { getAccessToken } = useAuth();
   const [explanation, setExplanation] = useState<Explanation | null>(null);
   const [loading, setLoading] = useState(true);
   const [writing, setWriting] = useState(false);
@@ -123,17 +124,17 @@ export default function ExplanationPanel({ assessmentId }: { assessmentId: strin
 
   useEffect(() => {
     setLoading(true);
-    fetchExplanation(assessmentId, getAccessToken)
+    fetchExplanation(assessmentId)
       .then(setExplanation)
       .catch(() => setExplanation(null))
       .finally(() => setLoading(false));
-  }, [assessmentId, getAccessToken]);
+  }, [assessmentId]);
 
   const write = async (refresh: boolean) => {
     setWriting(true);
     setError(null);
     try {
-      setExplanation(await createExplanation(assessmentId, refresh, getAccessToken));
+      setExplanation(await createExplanation(assessmentId, refresh));
     } catch (caught) {
       setError(errorText(caught));
     } finally {
@@ -155,7 +156,8 @@ export default function ExplanationPanel({ assessmentId }: { assessmentId: strin
         {!loading && !writing && !explanation && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-sand-300 bg-sand-50/60 p-4">
             <p className="mr-auto text-sm text-slate-600">
-              Get a plain-English summary of why these options rank where they do. Every number and service name is checked against this result.
+              Get a plain-English summary of why these options rank where they do. Every number and service name is checked against this
+              result.
             </p>
             <button type="button" className="btn-primary" onClick={() => void write(false)}>
               Explain this result

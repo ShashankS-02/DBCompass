@@ -7,6 +7,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    build: {
+      // Mermaid's diagram renderers are large but lazy: they load only on the Help page.
+      chunkSizeWarningLimit: 800,
+    },
     server: {
       host: true,
       port: 5173,

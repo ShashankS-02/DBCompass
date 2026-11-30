@@ -24,14 +24,36 @@ interface Props {
 }
 
 /** Progress bar, step title and the Back / Skip / Continue row shared by every intake step. */
-export default function StepFrame({ steps, index, title, lead, children, canContinue, continueLabel = "Continue", skipLabel = "I don't know, assume defaults", onBack, onNext, onSkip, busy = false, aside }: Props) {
+export default function StepFrame({
+  steps,
+  index,
+  title,
+  lead,
+  children,
+  canContinue,
+  continueLabel = "Continue",
+  skipLabel = "I don't know, assume defaults",
+  onBack,
+  onNext,
+  onSkip,
+  busy = false,
+  aside,
+}: Props) {
   const percent = Math.round(((index + 1) / steps.length) * 100);
   return (
     <div className="mx-auto max-w-4xl">
-      <ol className="mb-3 hidden items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400 sm:flex" aria-label="Steps">
+      <ol
+        className="mb-3 hidden items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400 sm:flex"
+        aria-label="Steps"
+      >
         {steps.map((step, position) => (
-          <li key={step.id} className={`flex items-center gap-1 ${position === index ? "text-coral-700" : position < index ? "text-teal-700" : ""}`}>
-            <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${position < index ? "bg-teal-600 text-white" : position === index ? "bg-coral-500 text-white" : "bg-sand-100 text-slate-500"}`}>
+          <li
+            key={step.id}
+            className={`flex items-center gap-1 ${position === index ? "text-coral-700" : position < index ? "text-teal-700" : ""}`}
+          >
+            <span
+              className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${position < index ? "bg-teal-600 text-white" : position === index ? "bg-coral-500 text-white" : "bg-sand-100 text-slate-500"}`}
+            >
               {position < index ? "✓" : position + 1}
             </span>
             {step.short}
@@ -40,7 +62,10 @@ export default function StepFrame({ steps, index, title, lead, children, canCont
         ))}
       </ol>
       <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-sand-100">
-        <div className="h-full rounded-full bg-gradient-to-r from-coral-500 to-coral-400 transition-all duration-500" style={{ width: `${percent}%` }} />
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-coral-500 to-coral-400 transition-all duration-500"
+          style={{ width: `${percent}%` }}
+        />
       </div>
 
       <div className={`grid gap-6 ${aside ? "lg:grid-cols-[minmax(0,1fr)_280px]" : ""}`}>
@@ -58,7 +83,12 @@ export default function StepFrame({ steps, index, title, lead, children, canCont
             </button>
             <span className="mr-auto" />
             {onSkip && skipLabel && (
-              <button type="button" onClick={onSkip} disabled={busy} className="link-underline text-sm font-semibold text-slate-500 hover:text-coral-700">
+              <button
+                type="button"
+                onClick={onSkip}
+                disabled={busy}
+                className="link-underline text-sm font-semibold text-slate-500 hover:text-coral-700"
+              >
                 {skipLabel}
               </button>
             )}

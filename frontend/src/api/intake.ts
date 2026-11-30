@@ -1,6 +1,6 @@
 import { apiGet } from "./client";
 
-export type SupportStatus = "strategic" | "supported" | "sunset";
+export type SupportStatus = "mainstream" | "supported" | "legacy";
 export type SpecialCase = "caching" | "vector_search" | "analytics";
 
 export interface SupportedEngine {
@@ -9,7 +9,7 @@ export interface SupportedEngine {
   note: string | null;
 }
 
-export interface OrgSupportConfig {
+export interface EngineCatalogConfig {
   version: number;
   last_verified: string;
   statuses: Record<SupportStatus, string>;
@@ -43,7 +43,7 @@ export interface EngineFeaturesConfig {
 }
 
 export interface IntakeConfig {
-  org_support: OrgSupportConfig;
+  engine_catalog: EngineCatalogConfig;
   engine_features: EngineFeaturesConfig;
   commercial_engines: string[];
 }
@@ -57,10 +57,8 @@ export interface Readiness {
   actions: string[];
 }
 
-type TokenGetter = () => Promise<string | null>;
-
-export function fetchIntake(getAccessToken: TokenGetter): Promise<IntakeConfig> {
-  return apiGet<IntakeConfig>("/intake", getAccessToken);
+export function fetchIntake(): Promise<IntakeConfig> {
+  return apiGet<IntakeConfig>("/intake");
 }
 
 export const READINESS_STYLES: Record<ReadinessVerdict, string> = {

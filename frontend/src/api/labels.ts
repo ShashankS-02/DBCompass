@@ -19,5 +19,5 @@ export const ENGINE_LABELS: Record<string, string> = {
 export const PLATFORM_LABELS: Record<string, string> = { on_prem: "on-prem", aws: "AWS", gcp: "Google Cloud", azure: "Azure" };
 
 export function engineLabel(engine: string | null | undefined): string {
-  return engine ? ENGINE_LABELS[engine] ?? engine : "unknown engine";
+  return engine ? (ENGINE_LABELS[engine] ?? engine) : "unknown engine";
 }

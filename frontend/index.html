@@ -1,16 +1,42 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#486061" />
-    <title>DBCompass</title>
+    <meta name="theme-color" content="#06061A" />
+    <title>DBCompass · Find the right cloud database</title>
+    <meta
+      name="description"
+      content="DBCompass recommends the right database, cloud (AWS, Google Cloud, Azure), size and cost for your application, explains every decision and plans the migration."
+    />
+    <meta property="og:title" content="DBCompass · Find the right cloud database" />
+    <meta
+      property="og:description"
+      content="Answer a few questions; get a ranked, priced and fully explained database recommendation across AWS, Google Cloud and Azure."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Apply the saved theme before first paint to avoid a flash.
+      try {
+        var saved = new URLSearchParams(location.search).get("theme") || localStorage.getItem("dbcompass.theme");
+        if (saved === "light") {
+          document.documentElement.classList.remove("dark");
+          document.documentElement.dataset.theme = "light";
+        }
+      } catch (error) {}
+    </script>
   </head>
   <body>
+    <noscript>DBCompass needs JavaScript to run.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

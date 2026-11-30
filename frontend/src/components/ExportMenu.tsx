@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { downloadDesignDocument, type ExportFormat } from "../api/explain";
-import { useAuth } from "../auth/AuthProvider";
 import { Spinner } from "./Loader";
 
 const OPTIONS: { format: ExportFormat; label: string; hint: string }[] = [
@@ -10,7 +9,6 @@ const OPTIONS: { format: ExportFormat; label: string; hint: string }[] = [
 
 /** Export button with a small menu; downloads the design document of the saved assessment. */
 export default function ExportMenu({ assessmentId }: { assessmentId: string }) {
-  const { getAccessToken } = useAuth();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<ExportFormat | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +26,7 @@ export default function ExportMenu({ assessmentId }: { assessmentId: string }) {
     setBusy(format);
     setError(null);
     try {
-      await downloadDesignDocument(assessmentId, format, getAccessToken);
+      await downloadDesignDocument(assessmentId, format);
       setOpen(false);
     } catch (caught) {
       setError((caught as Error).message);
@@ -39,14 +37,22 @@ export default function ExportMenu({ assessmentId }: { assessmentId: string }) {
 
   return (
     <div ref={container} className="relative">
-      <button type="button" className="btn-dark px-3 py-1.5" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <button type="button" className="btn-ghost px-3 py-1.5" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <svg
+          viewBox="0 0 24 24"
+          className="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
           <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" />
         </svg>
         Export
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-2 w-64 origin-top-right animate-fade-up rounded-2xl border border-sand-200 bg-white p-1.5 shadow-lift">
+        <div className="absolute right-0 z-30 mt-2 w-64 origin-top-right animate-fade-up rounded-2xl border border-sand-200 bg-surface p-1.5 shadow-lift">
           {OPTIONS.map((option) => (
             <button
               key={option.format}

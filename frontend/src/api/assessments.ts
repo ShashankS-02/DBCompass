@@ -111,8 +111,8 @@ export interface BaselineDelta {
 
 export interface PricingSummary {
   prices_as_of: Record<string, string>;
-  inr_per_usd: number | null;
-  inr_rate_date: string;
+  currency_rates: Record<string, number>;
+  rates_as_of: string;
   notes: string[];
 }
 
@@ -178,18 +178,16 @@ export interface AssessmentSummary {
   top_csp: "aws" | "gcp" | "azure" | null;
 }
 
-type TokenGetter = () => Promise<string | null>;
-
-export function createAssessment(input: RequirementsInput, getAccessToken: TokenGetter): Promise<AssessmentResult> {
-  return apiPost<AssessmentResult>("/assessments", input, getAccessToken);
+export function createAssessment(input: RequirementsInput): Promise<AssessmentResult> {
+  return apiPost<AssessmentResult>("/assessments", input);
 }
 
-export function fetchAssessment(id: string, getAccessToken: TokenGetter): Promise<AssessmentResult> {
-  return apiGet<AssessmentResult>(`/assessments/${encodeURIComponent(id)}`, getAccessToken);
+export function fetchAssessment(id: string): Promise<AssessmentResult> {
+  return apiGet<AssessmentResult>(`/assessments/${encodeURIComponent(id)}`);
 }
 
-export function fetchHistory(getAccessToken: TokenGetter): Promise<AssessmentSummary[]> {
-  return apiGet<AssessmentSummary[]>("/assessments", getAccessToken);
+export function fetchHistory(): Promise<AssessmentSummary[]> {
+  return apiGet<AssessmentSummary[]>("/assessments");
 }
 
 export const CSP_LABELS: Record<string, string> = { aws: "AWS", gcp: "Google Cloud", azure: "Azure" };

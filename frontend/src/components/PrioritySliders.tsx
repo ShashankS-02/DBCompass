@@ -30,9 +30,7 @@ export default function PrioritySliders({ sliders, fixedWeights, priorities, onC
               <label htmlFor={`priority-${slider.id}`} className="text-sm font-medium text-slate-900">
                 {slider.label}
               </label>
-              <span className="text-xs tabular-nums text-slate-500">
-                weight {formatPercent(weights[slider.dimension] ?? 0)}
-              </span>
+              <span className="text-xs tabular-nums text-slate-500">weight {formatPercent(weights[slider.dimension] ?? 0)}</span>
             </div>
             <input
               id={`priority-${slider.id}`}
@@ -53,7 +51,7 @@ export default function PrioritySliders({ sliders, fixedWeights, priorities, onC
         {Object.entries(fixedWeights)
           .map(([dimension, weight]) => `${FIXED_LABELS[dimension] ?? dimension} ${formatPercent(weight)}`)
           .join(", ")}
-        . Options are compared within your organisation's supported databases on the cloud you run on.
+        . Options are compared across the whole catalog on every cloud you allow.
       </p>
     </div>
   );

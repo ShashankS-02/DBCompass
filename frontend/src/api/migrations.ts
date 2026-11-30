@@ -1,7 +1,6 @@
 import { apiGet, apiPost } from "./client";
 import type { Answers } from "./questions";
 
-type TokenGetter = () => Promise<string | null>;
 type Csp = "aws" | "gcp" | "azure";
 type Severity = "low" | "medium" | "high";
 
@@ -12,6 +11,7 @@ export interface MigrationPlanRequest {
   refactor_person_days?: [number, number] | null;
   team_size?: number | null;
   start_date?: string | null;
+  target_date?: string | null;
 }
 
 export interface StrategyOption {
@@ -74,10 +74,10 @@ export interface MigrationPlan {
   assumptions: string[];
 }
 
-export function createPlan(request: MigrationPlanRequest, getAccessToken: TokenGetter): Promise<MigrationPlan> {
-  return apiPost<MigrationPlan>("/migrations/plan", request, getAccessToken);
+export function createPlan(request: MigrationPlanRequest): Promise<MigrationPlan> {
+  return apiPost<MigrationPlan>("/migrations/plan", request);
 }
 
-export function fetchPlan(id: string, getAccessToken: TokenGetter): Promise<MigrationPlan> {
-  return apiGet<MigrationPlan>(`/migrations/${encodeURIComponent(id)}`, getAccessToken);
+export function fetchPlan(id: string): Promise<MigrationPlan> {
+  return apiGet<MigrationPlan>(`/migrations/${encodeURIComponent(id)}`);
 }

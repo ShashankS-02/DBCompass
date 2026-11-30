@@ -5,7 +5,15 @@ const DEFAULT_STEPS = ["Reading the knowledge base", "Checking the numbers", "Al
 const STEP_INTERVAL_MS = 1800;
 
 /** Full-width loading state: a seeking compass needle with rotating status messages. */
-export function PageLoader({ label = "Loading", steps = DEFAULT_STEPS, showSkeleton = true }: { label?: string; steps?: string[]; showSkeleton?: boolean }) {
+export function PageLoader({
+  label = "Loading",
+  steps = DEFAULT_STEPS,
+  showSkeleton = true,
+}: {
+  label?: string;
+  steps?: string[];
+  showSkeleton?: boolean;
+}) {
   const [stepIndex, setStepIndex] = useState(0);
 
   useEffect(() => {
@@ -16,8 +24,8 @@ export function PageLoader({ label = "Loading", steps = DEFAULT_STEPS, showSkele
   return (
     <div className="flex animate-fade-in flex-col items-center justify-center gap-5 py-20" role="status" aria-live="polite">
       <div className="relative grid h-24 w-24 place-items-center">
-        <span className="absolute inset-0 rounded-full bg-coral-200/60 animate-pulse-ring" />
-        <span className="absolute inset-0 rounded-full bg-coral-200/40 animate-pulse-ring [animation-delay:0.6s]" />
+        <span className="absolute inset-0 animate-pulse-ring rounded-full bg-coral-200/60" />
+        <span className="absolute inset-0 animate-pulse-ring rounded-full bg-coral-200/40 [animation-delay:0.6s]" />
         <span className="relative grid h-20 w-20 place-items-center rounded-full bg-ink-900 shadow-lift">
           <CompassMark className="h-14 w-14" spinning />
         </span>
@@ -37,9 +45,9 @@ export function PageLoader({ label = "Loading", steps = DEFAULT_STEPS, showSkele
 function Dots() {
   return (
     <span className="ml-1 inline-flex gap-0.5 align-middle">
-      <span className="h-1 w-1 rounded-full bg-coral-500 animate-dot-bounce" />
-      <span className="h-1 w-1 rounded-full bg-coral-500 animate-dot-bounce [animation-delay:0.15s]" />
-      <span className="h-1 w-1 rounded-full bg-coral-500 animate-dot-bounce [animation-delay:0.3s]" />
+      <span className="h-1 w-1 animate-dot-bounce rounded-full bg-coral-500" />
+      <span className="h-1 w-1 animate-dot-bounce rounded-full bg-coral-500 [animation-delay:0.15s]" />
+      <span className="h-1 w-1 animate-dot-bounce rounded-full bg-coral-500 [animation-delay:0.3s]" />
     </span>
   );
 }

@@ -1,3 +1,5 @@
+import { workspaceId } from "../lib/workspace";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -8,16 +10,16 @@ export class ApiError extends Error {
   }
 }
 
-export type TokenGetter = () => Promise<string | null>;
+/** Base URL of the API. Same origin by default (`/api`), overridable for split deployments. */
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "") + "/api";
 
-async function authHeaders(getAccessToken: TokenGetter, json: boolean): Promise<Record<string, string>> {
-  const headers: Record<string, string> = { Accept: json ? "application/json" : "*/*" };
+function requestHeaders(json: boolean): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: json ? "application/json" : "*/*",
+    "X-Workspace-Id": workspaceId(),
+  };
   if (json) {
     headers["Content-Type"] = "application/json";
-  }
-  const token = await getAccessToken();
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
   }
   return headers;
 }
@@ -32,11 +34,10 @@ async function errorDetail(response: Response): Promise<string | null> {
   }
 }
 
-async function send(method: string, path: string, body: unknown, getAccessToken: TokenGetter): Promise<Response> {
-  const headers = await authHeaders(getAccessToken, body !== undefined);
-  const response = await fetch(`/api${path}`, {
+async function send(method: string, path: string, body: unknown): Promise<Response> {
+  const response = await fetch(`${API_BASE}${path}`, {
     method,
-    headers,
+    headers: requestHeaders(body !== undefined),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) {
@@ -46,20 +47,20 @@ async function send(method: string, path: string, body: unknown, getAccessToken:
   return response;
 }
 
-export async function apiGet<T>(path: string, getAccessToken: TokenGetter): Promise<T> {
-  return (await (await send("GET", path, undefined, getAccessToken)).json()) as T;
+export async function apiGet<T>(path: string): Promise<T> {
+  return (await (await send("GET", path, undefined)).json()) as T;
 }
 
-export async function apiPost<T>(path: string, body: unknown, getAccessToken: TokenGetter): Promise<T> {
-  return (await (await send("POST", path, body ?? {}, getAccessToken)).json()) as T;
+export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
+  return (await (await send("POST", path, body ?? {})).json()) as T;
 }
 
-export async function apiPut<T>(path: string, body: unknown, getAccessToken: TokenGetter): Promise<T> {
-  return (await (await send("PUT", path, body, getAccessToken)).json()) as T;
+export async function apiPut<T>(path: string, body: unknown): Promise<T> {
+  return (await (await send("PUT", path, body)).json()) as T;
 }
 
-export async function apiGetText(path: string, getAccessToken: TokenGetter): Promise<string> {
-  return (await send("GET", path, undefined, getAccessToken)).text();
+export async function apiGetText(path: string): Promise<string> {
+  return (await send("GET", path, undefined)).text();
 }
 
 export interface HealthResponse {
@@ -73,12 +74,12 @@ export interface CurrentUser {
   name: string;
   email: string | null;
   roles: string[];
-  auth_mode: "entra" | "dev_bypass";
+  auth_mode: "workspace" | "anonymous";
 }
 
 /** A file download (export): the body as a Blob plus the server's suggested filename. */
-export async function apiGetFile(path: string, getAccessToken: TokenGetter): Promise<{ blob: Blob; filename: string | null }> {
-  const response = await send("GET", path, undefined, getAccessToken);
+export async function apiGetFile(path: string): Promise<{ blob: Blob; filename: string | null }> {
+  const response = await send("GET", path, undefined);
   const disposition = response.headers.get("Content-Disposition") ?? "";
   const match = /filename="([^"]+)"/.exec(disposition);
   return { blob: await response.blob(), filename: match ? match[1] : null };
