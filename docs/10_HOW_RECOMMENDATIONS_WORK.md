@@ -1,6 +1,6 @@
 # How DBCompass recommendations work
 
-This guide is for everyone: application owners, managers, DBAs and approvers. No technical
+This guide is for everyone: developers, architects, managers and DBAs. No technical
 background is needed.
 
 ## The short version
@@ -21,7 +21,7 @@ Picture each database service as a job candidate.
 | Hiring | DBCompass |
 |---|---|
 | The job description | Your answers: how critical the app is, how much data, how busy, what kind of data, security needs |
-| Candidates | About 40 database services on AWS, Azure and Google Cloud, limited to the engines your organisation supports |
+| Candidates | About 40 database services on AWS, Azure and Google Cloud, on mainstream and supported engines (legacy engines such as Sybase are accepted only as a migration source) |
 | Screening out CVs that miss a must-have | **Filters**: a service that cannot hold your kind of data, misses your availability target, cannot keep data in your region, or is being retired is removed |
 | Interviewers, each scoring one topic | **Six scores**, each from 0 to 100: performance, cost, reliability, operations effort, ecosystem fit, compliance |
 | How much each interviewer's vote counts | **Your priorities**: the Performance, Cost and Reliability sliders, plus fixed weights for the other three |
@@ -45,7 +45,7 @@ Each removal is recorded with a reason. You can see them on the results page und
 - The service cannot hold your kind of data, such as relational or document data.
 - Its availability promise is below your target.
 - It has no region where your data must stay.
-- The engine is not on the organisation's support list.
+- The engine is legacy (no current managed cloud target).
 - It is a special-purpose service, such as a cache, kept for add-ons only.
 
 ### 3. Each remaining service gets six scores
@@ -126,7 +126,7 @@ For a new application, each option comes with basic setup steps:
 - It never reads application code or customer data.
 - It never makes up prices, limits or service names: they come from its catalog and the
   providers' price lists, each with a source link and a date.
-- It does not replace your DBA team: it gives them a well-reasoned starting point.
+- It does not replace an experienced DBA: it gives one a well-reasoned starting point.
 
 ## Where to look on the results page
 

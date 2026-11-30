@@ -81,16 +81,14 @@ until hypercare ends; define rollback trigger metrics.
   runbook, so effort shows up as time in the finish date, not as money.
 - Duration = the runbook's total for that strategy (phase base days + dependencies + code refactor
   ÷ team + transfer days + CDC soak + validation per TB), so the table and the runbook agree.
-- Recommended = cheapest 3-year total among options that finish by the deadline (2028-12-31,
+- Recommended = cheapest 3-year total among options that finish by the deadline (the request's `target_date`, or 24 months after the start;
   migration_tools.yaml); none on time → the fastest. When Refactor is cheapest but late, the plan
-  suggests a two-step move (replatform first, refactor after the exit).
+  suggests a two-step move (replatform first, refactor afterwards).
 - Retire / Retain / Relocate / Repurchase are listed with whether they apply; Retain conflicts with
   the on-prem exit for on-prem sources.
 - Method follows step 2; tools come from the first matching tool-matrix row (`csp:dms` resolves to the
   target CSP's DMS); risks are YAML rules over requirements plus `plan.*` facts; rollback follows the
   method.
-- A plan that keeps a licensed engine links to the justification gate (doc 01 non-goal untouched:
-  DBCompass never runs a migration).
 
 ## Stretch: wave planning for a fleet
 Ingest a CSV of databases + DB link inventory → build dependency graph →

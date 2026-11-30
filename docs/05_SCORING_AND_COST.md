@@ -23,7 +23,7 @@ A candidate is removed if any of these fail. Each removal is logged in the trace
 | ops | ops_complexity, managed_pref match, team skills match, DBA support |
 | ecosystem | driver/ORM support for languages, CDC/vector/analytics needs, existing licenses |
 | compliance | features: CMK, audit, private endpoint, IAM auth, masking/RLS |
-~~portability~~ removed in M10: teams stay on one cloud and options are limited to the org support list.
+~~portability~~ removed in M10: most teams stay on one cloud, so it no longer moves the ranking.
 
 Weights come from three priority sliders (Performance, Cost, Reliability), which share 0.70 in
 proportion to their positions; ops, ecosystem and compliance are fixed at 0.10 each (M10). Defaults:
@@ -89,8 +89,7 @@ Every tier carries `components`: one entry per bill component with a status.
 
 The extra components (backup to audit logging) are added to the total when priced but never make an
 estimate incomplete. CSP-wide prices live in `pricing.yaml` `shared_components` and in the snapshot
-under the pseudo service `<csp>.shared`. GCP shared components wait for catalog credentials
-(OPEN_QUESTIONS #62).
+under the pseudo service `<csp>.shared`. GCP shared components wait for catalog credentials.
 
 ### Price difference against staying on the current engine (M9)
 On-prem costs are rarely known, so the comparison is cloud to cloud. For an existing database,
@@ -105,8 +104,8 @@ difference because they would be about the same for both.
 | CSP | Source | Notes |
 |---|---|---|
 | Azure | Azure Retail Prices REST API (`https://prices.azure.com/api/retail/prices`) | Public, no auth; filter with OData `$filter` by serviceName, armRegionName, skuName |
-| AWS | AWS Price List Query API (GetProducts, needs IAM creds) or the public bulk offer JSON files | For hackathon: pre-download offer files for RDS, DynamoDB, ElastiCache, EC2, EBS and cache to `price_snapshots/` |
-| GCP | Cloud Billing Catalog API (`services.skus.list`, needs API key) | For hackathon: snapshot to JSON |
+| AWS | AWS Price List Query API (GetProducts, needs IAM creds) or the public bulk offer JSON files | Snapshot: pre-download offer files for RDS, DynamoDB, ElastiCache, EC2, EBS and cache to `price_snapshots/` |
+| GCP | Cloud Billing Catalog API (`services.skus.list`, needs API key) | Snapshot to JSON |
 All prices cached with `fetched_at`. UI shows "prices as of <date>, list price, excludes
 enterprise discounts". The LLM never produces numbers.
 
@@ -158,7 +157,7 @@ As implemented (M7):
 
 ## Implementation notes (M3)
 - Order is Filter → Size → Score → Combine → Rank: sizing runs before scoring so the cost dimension
-  has something to compare (OPEN_QUESTIONS #3). Until M4 that is relative cost units
+  has something to compare. Until M4 that is relative cost units
   (vCPU × license × deployment × service factor × nodes, see scoring.yaml), not dollars.
   The budget-cap filter waits for real prices.
 - Dimension formulas live in `engine/scorer.py`; every number they use lives in `scoring.yaml`.
@@ -169,7 +168,7 @@ As implemented (M7):
   Enterprise Plus for 99.99%) come from hardware_profiles.yaml.
 
 ## Test cases (tests/engine/)
-Create 10 golden cases with the DBA team, for example:
+Golden cases (backend/tests/engine/golden) pin the expected ranking, for example:
 1. Tier 1 OLTP, 2k TPS, strong consistency, heavy PL/SQL, India residency → Oracle-compatible managed option ranks first.
 2. Global user profile store, 50k reads/s, eventual OK, key-value → DynamoDB / Cosmos DB / Bigtable class.
 3. Internal tool, 10 TPS, Tier 3, tight budget → small managed PostgreSQL / MySQL, single AZ.
@@ -185,7 +184,7 @@ A self-managed VM can run several engines. `scoring.yaml` `engine_shapes` lists 
 engine can be the primary for. Such a service passes the shape filter only through an engine that
 fits, its engine list is narrowed to the fitting engines before rules and scores run (so the vendor
 bonus follows the engine that will actually run), and the engine is chosen among them. The
-like-for-like baseline and the justification price pin the named engine instead.
+like-for-like baseline pins the named engine instead.
 
 When the vendor-certified or requested engine does not suit the chosen shape, the result carries a
 notice telling the team to fix the data shape. "We already own enough licences"

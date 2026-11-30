@@ -11,15 +11,15 @@ Quick flags, tier defaults and the priority sliders. `GET /api/questions` serves
 `backend/tests/test_questions_catalog.py` fails if the two drift apart. Deliberate differences:
 - `vol.retention` is split into `vol.retention_period` (<1 y, 1–3 y, 3–7 y, >7 y) and `vol.archive_allowed` (yes/no).
 - `eco.cdc` stays yes/no; the target moves to its own field `eco.cdc_target`.
-- `cost.priority` is not a form field; it is the Cost priority slider (see OPEN_QUESTIONS #2).
+- `cost.priority` is not a form field; it is the Cost priority slider.
 
 ## A. Application context
 | id | Question | Type / options | Why it matters |
 |---|---|---|---|
-| app.name **Q** | Application name | text | Names the assessment in history, plans and requests (M8) |
-| app.origin **Q** | Who builds and supports the application? | Internal team, A vendor | Vendor-built apps are tied to certified databases and may need vendor help to migrate (M8) |
-| app.vendor_name | Vendor name | text, required when origin is vendor | Named in the plan and the justification packet |
-| app.vendor_certified_db | Database the vendor certifies or built the application for | engine + version | Strong boost for that engine (R-VENDOR-001); evidence for the *vendor_certified* justification reason |
+| app.name **Q** | Application name | text | Names the assessment in history and plans (M8) |
+| app.origin **Q** | Who builds and supports the application? | Our own team, A vendor | Vendor-built apps are tied to certified databases and may need vendor help to migrate (M8) |
+| app.vendor_name | Vendor name | text, required when origin is vendor | Named in the migration plan |
+| app.vendor_certified_db | Database the vendor certifies or built the application for | engine + version | Strong boost for that engine (R-VENDOR-001) |
 | app.vendor_migration_support | Will the vendor support the migration? | Yes, No, Not asked yet | Decides whether team readiness is checked |
 | app.notes | Anything else about the database (metadata only) | text | Shown with the result and plan; the engine ignores it |
 | app.tier **Q** | Business criticality | Tier 0 (mission critical) / 1 / 2 / 3 (internal, low impact) | Drives default SLA, RPO, RTO, HA layout |
@@ -113,7 +113,7 @@ Quick flags, tier defaults and the priority sliders. `GET /api/questions` serves
 ## K. Budget and commercial
 | id | Question | Type / options | Why it matters |
 |---|---|---|---|
-| cost.monthly_cap **Q** | Monthly budget cap (USD or INR) | number / unknown | Hard filter on tiers |
+| cost.monthly_cap **Q** | Monthly budget cap (USD, EUR, GBP, INR, JPY, AUD, CAD or SGD) | number / unknown | Hard filter on tiers |
 | cost.commitment | Willing to commit | On-demand only, 1-year, 3-year | Reserved / Savings Plans / CUDs pricing |
 | cost.egress_sensitivity | Heavy data egress expected | Yes/No | Cross-cloud and hybrid penalties |
 | cost.egress_gb_month | Data leaving the cloud each month | GB, tier default 500/200/50/10 | Egress line in the cost estimate |
@@ -132,7 +132,7 @@ Quick flags, tier defaults and the priority sliders. `GET /api/questions` serves
 | id | Question | Type / options | Why it matters |
 |---|---|---|---|
 | pref.csp **Q** | Preferred CSP | AWS, GCP, Azure, No preference | Soft boost, or hard filter if "mandated" |
-| pref.csp_mandated | Is the CSP mandated by org | Yes/No | Hard filter |
+| pref.csp_mandated | Is the CSP mandated (policy or contract) | Yes/No | Hard filter |
 | pref.lock_in | Vendor lock-in tolerance | Low, Medium, High | Penalise proprietary services when low |
 | pref.open_source | Prefer open-source engines | Yes/No | Score boost |
 | pref.excluded | Services to exclude | list | Hard filter |

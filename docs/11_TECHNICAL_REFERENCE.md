@@ -1,28 +1,26 @@
 # DBCompass technical reference
 
 For developers, DBAs who maintain the knowledge base, and reviewers. The plain-language version is
-[10_HOW_RECOMMENDATIONS_WORK.md](10_HOW_RECOMMENDATIONS_WORK.md). Product scope and decisions live in
-docs 01–09 and [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
+[10_HOW_RECOMMENDATIONS_WORK.md](10_HOW_RECOMMENDATIONS_WORK.md). Design decisions are recorded in
+[DECISIONS.md](DECISIONS.md).
 
 ## 1. System overview
 
 ```mermaid
 flowchart LR
-  user([Application team / DBA / approver]) -->|browser| fe[React + Vite frontend]
-  fe -->|"/api, bearer token"| be[FastAPI backend]
-  fe -.->|sign-in| entra[Microsoft Entra ID]
-  be -->|validate JWT| entra
+  user([Developer / architect / DBA]) -->|browser| fe[React + Vite SPA]
+  fe -->|"/api + X-Workspace-Id"| be[FastAPI backend]
   be --> kb[(knowledge_base/ YAML + price snapshots)]
   be --> appdb[(App database: PostgreSQL, or SQLite locally)]
-  be -.->|optional, explanation text only| llm[Azure AI Foundry model]
+  be -.->|optional, explanation text only| llm[OpenAI-compatible or Azure OpenAI model]
   be -.->|snapshot builds only| prices[AWS / Azure / GCP public price lists]
   be --> docs[(docs/ for Help guides)]
 ```
 
-- **Frontend**: React 18, TypeScript, Tailwind, Recharts. It signs in with MSAL, or uses the dev bypass. It renders forms from the question catalog and results from the API.
-- **Backend**: Python 3.11, FastAPI, Pydantic v2 and SQLAlchemy 2. It is stateless apart from the app database.
+- **Frontend**: React 18, TypeScript, Tailwind (CSS-variable theme with dark and light modes), Recharts. It renders forms from the question catalog and results from the API. There are no accounts: each browser creates a random workspace id (`src/lib/workspace.ts`) that groups its history.
+- **Backend**: Python 3.11+, FastAPI, Pydantic v2 and SQLAlchemy 2. It is stateless apart from the app database, so it runs as a container or as a serverless function (Vercel, `api/index.py`).
 - **Knowledge base**: YAML files are the single source of truth for services, rules, prices, licences, migration tools, setup steps and help queries. They are loaded once and cached.
-- **App database**: stores assessments, migration plans, requests, saved explanations and audit trails. It never holds application data.
+- **App database**: stores assessments, migration plans and saved explanations. It never holds application data. Workspace ids are stored only as SHA-256 digests.
 - **LLM**: optional. It only rewrites a fact sheet built from the result, and every number and name is checked before display (`app/explain/grounding.py`).
 
 ## 2. Recommendation pipeline
@@ -72,40 +70,43 @@ sequenceDiagram
 ```
 backend/app/
   api/          FastAPI routers (one file per area)
-  auth/         Entra ID token validation and dev bypass
+  auth/         anonymous browser workspaces (X-Workspace-Id → hashed user id)
   db/           SQLAlchemy tables and read/write helpers
   engine/       the deterministic recommendation engine
   explain/      fact sheet, LLM writer, fact check, Q&A
   export/       design document outline + Markdown / PDF renderers
-  justification/ licensed-engine justification gate
   knowledge/    YAML loader, catalog validation, knowledge base checker
-  llm/          Azure OpenAI client (JSON mode only)
+  llm/          OpenAI-compatible / Azure OpenAI client (JSON mode only)
   migration/    migration planner: strategy, method, tools, runbook, risks
   models/       Pydantic models for every file, request and response
   pricing/      price snapshot builders and the estimator
 backend/tests/  pytest suite (engine, pricing, migration, export, API)
 frontend/src/
   api/          typed API clients
-  auth/         MSAL provider
-  components/   shared UI (cost tiers, charts, dropdowns, setup guide, plan view)
-  pages/        Home, Intake, Results, MigrationPlan, Requests, History, Help
+  components/   shared UI (command palette, score ring, cost tiers, charts, setup guide, plan view)
+  hooks/        drafts, count-up, run-a-sample
+  lib/          theme, money formatting, workspace id
+  pages/        Home, Explore, Intake, Results, MigrationPlan, History, Help
 knowledge_base/ YAML catalog, rules, prices, licences, tools, setup guide, help queries
 docs/           product, design and reference documents
 ```
 
 ## 4. API endpoints
 
-All endpoints are under `/api` and need a bearer token, except `/api/health`. With
-`DEV_AUTH_BYPASS=true` every call runs as a dev user. Roles come from Entra app roles:
-`dba_admin` and `db_approver`.
+All endpoints are under `/api`. There is no sign-in: the browser sends an `X-Workspace-Id` header
+(a random id kept in local storage) that scopes the history list. Results and plans are readable by
+anyone who has their link (ids are random UUIDs). The only privileged call, the live price refresh,
+needs the `ADMIN_API_TOKEN` sent as `X-Admin-Token`.
 
 | Method | Path | Returns | Purpose |
 |---|---|---|---|
 | GET | /health | HealthResponse | Liveness and database check (no auth) |
-| GET | /me | CurrentUser | The signed-in user and roles |
+| GET | /me | CurrentUser | This browser's (hashed) workspace id |
+| GET | /catalog | CatalogResponse | Every service in the catalog plus headline counts (Explore page) |
+| GET | /samples | list[Sample] | One-click sample scenarios for the home page |
 | GET | /questions | QuestionSchema | Sections, questions and priority sliders for the forms |
 | POST | /requirements/validate | ValidationReport | Check answers; preview defaults and weights |
-| GET | /intake | IntakeConfig | Org support list, special cases, per-engine features and discovery queries, licensed engines |
+| GET | /intake | IntakeConfig | Engine catalog, special cases, per-engine features and discovery queries, licensed engines |
 | POST | /assessments | AssessmentResult (201) | Run the engine and store the result; 422 with a report when invalid |
 | GET | /assessments | list[AssessmentSummary] | The caller's assessments, newest first |
 | GET | /assessments/{id} | AssessmentResult | One stored assessment |
@@ -116,21 +117,12 @@ All endpoints are under `/api` and need a bearer token, except `/api/health`. Wi
 | GET | /assessments/{id}/export?format=md\|pdf | file | Design document, PDF with score and cost charts |
 | POST | /migrations/plan | MigrationPlan | Plan a migration from an assessment and/or answers |
 | GET | /migrations/{id} | MigrationPlan | A stored plan |
-| GET | /justification/reasons | JustificationConfig | Reasons and thresholds for the request form |
-| POST | /justification/evaluate | JustificationEvaluation | Live verdict preview |
-| POST | /requests | DbRequest | Create a draft request |
-| PUT | /requests/{id} | DbRequest | Edit a draft or sent-back request |
-| POST | /requests/{id}/submit | DbRequest | Send to approvers |
-| POST | /requests/{id}/decision | DbRequest | Approve, reject or send back (db_approver) |
-| GET | /requests?scope=mine\|review\|all | list | Requests |
-| GET | /requests/{id} | DbRequest | One request with evaluation and audit trail |
-| GET | /requests/{id}/export | Markdown | Justification packet |
 | GET | /pricing/status | PricingStatus | Snapshot dates and coverage |
-| POST | /pricing/refresh/{csp} | CspPricingStatus | Live Azure refresh (dba_admin) |
+| POST | /pricing/refresh/{csp} | CspPricingStatus | Live Azure refresh (needs `X-Admin-Token`) |
 | GET | /help/guides | list[GuideSummary] | Help guides |
 | GET | /help/guides/{slug} | Guide | One guide as Markdown |
 
-The interactive OpenAPI page is at `http://localhost:8000/docs` while the backend runs.
+The interactive OpenAPI page is at `/api/docs` (locally `http://localhost:8000/api/docs`).
 
 ## 5. Main models (backend/app/models)
 
@@ -221,10 +213,11 @@ Storage, backup and network are excluded: they cost about the same either way.
 | sizing.yaml, hardware_profiles.yaml | Sizing constants and instance ladders | `check_sizing`, `check_hardware` |
 | pricing.yaml, price_snapshots/*.json | How to find prices; the prices found | `check_pricing_*` |
 | licensing.yaml | Licence list prices and counting rules | `check_licensing` |
-| org_support.yaml | Supported engines and special-purpose services | `check_catalog_against_support_list` |
+| engines.yaml | Engine statuses (mainstream / supported / legacy) and special-purpose services | `check_catalog_against_support_list` |
+| currencies.yaml | Display currencies and indicative rates | `check_currencies` |
+| samples.yaml | One-click sample scenarios | `test_every_sample_runs_a_valid_assessment` |
 | engine_features.yaml | Per-engine features with metadata queries, discovery queries (Help) | `check_intake` |
 | migration_tools.yaml | Strategies, tools, phases, risks | `check_migration` |
-| justification.yaml | Request reasons and thresholds | `check_justification` |
 | service_models.yaml | Managed / serverless / self-managed explanations | `check_service_models` |
 | setup_guide.yaml | Setup step templates and lookups | `check_setup_guide` |
 
@@ -238,18 +231,19 @@ cd backend && python -m app.knowledge.check
 
 | Route | Page | Main components |
 |---|---|---|
-| / | Home | Hero with the example engine run, features, how to use it |
+| / | Home | Hero with the animated engine console, live stats, one-click samples, features, pipeline |
+| /explore | Explore | Filterable service catalog with a detail drawer |
 | /assessments/new | Intake | StepFrame, ChoiceCards, Chips, PrioritySliders, expert survey |
-| /assessments/:id | Results | Price difference card, recommendation cards (CostTiers, ScoreRadar, Disclosure), SetupGuide, WhyNotPanel, ExplanationPanel, ExportMenu |
+| /assessments/:id | Results | Top-pick spotlight (ScoreRing), share link, currency picker, price difference card, recommendation cards (CostTiers, ScoreRadar, Disclosure), compare table, SetupGuide, WhyNotPanel, ExplanationPanel, ExportMenu |
 | /migrations/new, /migrations/:id | Migration plan | TargetPicker, PlanView |
-| /requests, /requests/new, /requests/:id | Requests | JustificationForm, VerdictPanel |
 | /history | History | Past assessments |
 | /help | Help | Guides; Databases > features > queries |
 
 ## 9. Security
 
 - No application code or customer data is read or stored. Discovery and feature queries return metadata only, and teams run them themselves.
-- Entra ID JWTs are validated on every call: issuer, audience and signature. Roles gate approvals and price refresh.
+- No accounts or passwords. Workspace ids are random, sent in a header, and stored only as SHA-256 digests, so a shared result never reveals the owner's workspace.
+- The live price refresh is the only privileged call; it needs `ADMIN_API_TOKEN`, compared in constant time.
 - Secrets come only from environment variables (`app/config.py`). `.env` is never committed.
 - The LLM sees only the fact sheet. Its output is fact-checked, and on failure the rule-based text is used instead.
 
@@ -259,4 +253,5 @@ cd backend && python -m app.knowledge.check
 - **Add a rule**: add it to `rules.yaml` and a golden test case if it changes rankings.
 - **Add a setup step**: add a template to `setup_guide.yaml`. Use only placeholders the checker knows.
 - **Add a help query**: add it to `engine_features.yaml` under `discovery` or a feature's `how_to_check`.
-- **Tests**: run `cd backend && pytest -q` and `cd frontend && npm run build`.
+- **Add a sample scenario**: add it to `samples.yaml`; the test suite runs every sample through the engine.
+- **Tests**: `make test` (backend pytest + frontend Vitest), `make lint`, or see `.github/workflows/ci.yml`.

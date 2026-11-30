@@ -85,7 +85,6 @@ replica limits were checked where the official limits pages state them. Notable 
 - Spanner Graph is a Spanner feature (Enterprise editions), so it is `supports.graph` on Spanner.
 - AWS and Redshift / OpenSearch SLA pages state credit thresholds rather than a commitment
   sentence; the top threshold is recorded and noted per entry.
-Open items are tracked in `docs/OPEN_QUESTIONS.md` (#14 onwards).
 
 ### Checking the KB
 After editing any YAML, run from `backend/`:
@@ -142,7 +141,7 @@ Geography (india, eu, us, apac) → region ids per CSP. Used by `region_filter` 
 `regions`.
 ### sizing.yaml
 Constants for the derivation formulas in doc 02 (tps_per_vcpu defaults, cache miss ratio, etc.)
-and `app_type_defaults`: workload values assumed per `app.type` when unanswered (OPEN_QUESTIONS #7).
+and `app_type_defaults`: workload values assumed per `app.type` when unanswered.
 ### scoring.yaml
 Tables behind the 7 score dimensions (latency fit, write share, RPO seconds, management fit, …),
 the engine choice per data shape for multi-engine entries, relative cost factors used until M4
@@ -165,7 +164,7 @@ is either in `services` or in `not_priced` with a reason (checked).
 Built by `python -m app.pricing.snapshot <csp>`; never edited by hand. Each price keeps its SKU,
 unit, region, term and `fetched_at`.
 ### migration_tools.yaml
-Planner settings (deadline 2028-12-31, link utilisation, thresholds, team size, day rate), strategy
+Planner settings (default runway of 24 months when no target date is given, link utilisation, thresholds, team size, day rate), strategy
 effort ranges, the tool matrix (each tool links to its docs), methods with rollback, the 8 phases with
 tasks and go / no-go checks, risk rules (rules.yaml condition grammar plus `plan.*` facts) and
 validation checks. See doc 07.
@@ -176,26 +175,21 @@ Vendor list prices for licences the CSP price does not include: Oracle EE / SE2 
 subscriptions per 2-core pack; Oracle's cloud counting rule (2 vCPUs = 1 Processor licence on
 AWS / Azure / GCP); which services need which product per engine (BYOL and self-managed only;
 licence-included services are not listed); `org_discount_fraction` per vendor; and the
-`commercial_engines` the justification gate covers. Owned licences (`eco.licenses`) drop the purchase
+`commercial_engines` that carry licence lines and warnings. Owned licences (`eco.licenses`) drop the purchase
 line; Oracle support continues. Entries marked `verified: false` await the vendor's own document.
 
-### justification.yaml (M6)
-Reasons a team can give for a licensed engine, each with a weight, an optional evidence prompt and
-optional `verify` / `contradict` conditions over the requirements; thresholds for "justified" and
-"needs review"; reasons that can never justify on their own; and the saving above which an architect
-review is needed unless a strong reason (vendor certification, performance test) is backed.
-
-### Catalog cut (M9)
-Removed because the database team does not support their engines: DynamoDB, Neptune, Timestream
+### Catalog scope (M9)
+Kept out of the current catalog to keep it focused on the engines most teams run and migrate between
+(adding one back is a service YAML file plus a pricing entry): DynamoDB, Neptune, Timestream
 (both), Aurora DSQL, RDS for MariaDB, Cosmos DB for NoSQL / Table / Gremlin, Azure Data Explorer,
 Synapse Analytics, Bigtable, Firestore and Spanner. MariaDB was dropped from the self-managed VM
 entries. Every remaining entry lists `iso_27001` under `compliance` (all three clouds hold ISO/IEC
 27001 certification for these services).
 
-### org_support.yaml (M8)
-The engines the database team supports: `engines.<id>: {status: strategic|supported|sunset, label, note?}`,
-`pin_supported_at` (where the best supported option is shown when #1 is unsupported) and the
-`messages` the UI prints. Presentation only — scores never change. See docs/09_GUIDED_INTAKE.md.
+### engines.yaml (M8, generalised in v2)
+How DBCompass treats each engine: `engines.<id>: {status: mainstream|supported|legacy, label, note?}`
+and the `special_cases` rules for caching, search and analytics services. Legacy engines are accepted
+as migration sources only. Edit the statuses to match your own team's standards.
 
 ### engine_features.yaml (M8)
 Per-engine checklist for the intake: `engines.<id>.features[] = {feature, label, how_to_check}` where

@@ -1,95 +1,81 @@
 # Contributing to DBCompass
 
-## What this project is
-DBCompass is an internal portal that helps application teams choose the right database
-(or combination of databases), cloud provider, hardware and design for their application,
-and plans migrations between on-prem and AWS / GCP / Azure or between those clouds.
+Thanks for helping. This guide covers setup, the conventions the codebase follows and how to extend
+the knowledge base.
 
-Inputs come from the guided intake (docs/09): one topic per screen, an optional expert survey for
-the full catalog. The repo analyzer was removed in M9: internal application code must never be
-given to an AI.
+## Setup
 
-Outputs:
-- Ranked database recommendations (single DB or polyglot combinations) with a score breakdown.
-- Target CSP, managed service, instance class, storage tier and HA topology.
-- Monthly cost estimate in three tiers: Budget, Balanced, Performance.
-- Design guidance (indexing, partitioning, caching, read replicas, connection pooling).
-- Migration plan: strategy (7 Rs), method, tools, phases, runbook, risks, rollback.
-
-## Scope rules (hard)
-- Cloud providers: AWS, GCP, Azure ONLY. Do not add or mention any other provider.
-- On-prem is allowed only as a migration SOURCE or as a "retain" option.
-- Oracle-on-cloud offerings (Oracle Database@AWS, @Azure, @Google Cloud) are in scope
-  because they run inside those three CSPs.
-
-## Read these docs before writing code (in order)
-1. docs/01_PRD.md                 — product scope, users, MVP vs stretch
-2. docs/02_REQUIREMENTS_CATALOG.md — every input field, type, defaults, why it matters
-3. docs/03_ARCHITECTURE.md         — components, data flow, API contracts, repo layout
-4. docs/04_KNOWLEDGE_BASE.md       — database service catalog schema and service list
-5. docs/05_SCORING_AND_COST.md     — filter, score, combine, size, price algorithm
-6. docs/06_REPO_ANALYZER.md        — why the repo analyzer was removed (M9)
-7. docs/07_MIGRATION_PLANNER.md    — migration strategy logic and tool matrix
-8. docs/08_BUILD_PLAN.md           — milestones, owners, demo script
-
-## Tech stack
-- Backend: Python 3.11+, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2.x
-- App database: PostgreSQL (SQLite allowed for local dev)
-- LLM: Azure AI Foundry (GPT-4o class model) via the `openai` SDK Azure client
-- Frontend: React + Vite + TypeScript + Tailwind, Recharts for charts
-- Auth: Microsoft Entra ID SSO (MSAL on frontend, JWT validation on backend). Dev mode bypass flag.
-- Packaging: Docker + docker-compose
-- Tests: pytest, httpx TestClient
-
-## Architecture principles (non negotiable)
-1. The recommendation engine is DETERMINISTIC. Same inputs give the same ranking.
-   The LLM is used only for (a) writing human explanations from the engine's rule trace and
-   (b) answering follow-up questions grounded in the result. It never sees application code.
-2. The LLM never invents prices, SLAs, limits or service names. These come from
-   `knowledge_base/` YAML files and the pricing module.
-3. Every recommendation carries a `trace`: which rules fired, which filters removed which
-   candidates, and the score per dimension. The UI must be able to show "why".
-4. Knowledge base YAML is the single source of truth for service capabilities. Each entry has
-   `last_verified` date and `source_url`.
-5. Unknown inputs get defaults derived from the application's criticality tier, and the
-   result marks those fields as "assumed".
-6. Never read or ask for application code or customer data. Discovery queries return metadata only.
-7. Recommend only engines on the org support list (`org_support.yaml`); caching, search and
-   analytics services are kept as special-purpose add-ons.
-
-## Python coding conventions
-- Explicit, readable code. No clever one-liners, no nested comprehensions.
-- Clear descriptive variable names (`monthly_compute_cost`, not `mcc`).
-- Standard `for` loops over comprehensions when logic is non-trivial.
-- Type hints on every function. Docstring on every public function.
-- Small functions, one responsibility each. Max ~40 lines per function.
-- Pydantic models for every request and response body.
-- No bare `except`. Log with the `logging` module, not print.
-- Config through environment variables loaded in `app/config.py`. Never hardcode secrets.
-
-## Commands
-```
-# backend
-cd backend && pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
-pytest -q
-
-# frontend
-cd frontend && npm install && npm run dev
-
-# everything
-docker compose up --build
+```bash
+make install     # backend venv + frontend packages
+make backend     # API on :8000
+make frontend    # web app on :5173
 ```
 
-## Definition of done for any task
-- Code follows the conventions above.
-- Unit tests added or updated and passing.
-- New knowledge base entries include `last_verified` and `source_url`.
-- API changes reflected in docs/03_ARCHITECTURE.md.
+Optional: `pip install pre-commit && pre-commit install` runs Ruff, ESLint and Prettier on commit.
+
+## Workflow
+
+1. Branch from `main` (`feat/...`, `fix/...`, `docs/...`).
+2. Keep changes focused; write or update tests.
+3. Run `make lint test kb-check` before pushing.
+4. Open a pull request using the template. CI must be green, and Vercel posts a preview link.
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`,
+`docs:`, `refactor:`, `test:`, `chore:`).
+
+## Principles
+
+1. **The recommendation engine is deterministic.** The same inputs give the same ranking. An LLM is
+   only used to write explanations from the engine's own facts, and its output is fact-checked.
+2. **Every number has a source.** Prices, SLAs, limits and service names come from `knowledge_base/`
+   and the price snapshots, never from a model. Each service entry has `source_url` and
+   `last_verified`.
+3. **Every result is explainable.** Recommendations carry a trace: rules fired, filters that removed
+   candidates and scores per dimension.
+4. **Unknown inputs get defaults** from the application's criticality tier and are marked "assumed".
+5. **No application code or customer data**, ever. Discovery queries return metadata only.
+6. **Scope:** AWS, Google Cloud and Azure. On-prem appears only as a migration source or "retain".
+
+## Python conventions
+
+- Python 3.11+, type hints everywhere, a docstring on every public function.
+- Readable over clever: explicit `for` loops when logic is non-trivial, descriptive names
+  (`monthly_compute_cost`, not `mcc`), small single-purpose functions.
+- Pydantic models for every request, response and knowledge base file.
+- No bare `except`; log with `logging`, never `print`.
+- Configuration only through environment variables in `app/config.py`.
+- Ruff handles linting and formatting (`make format`).
+
+## TypeScript conventions
+
+- Strict TypeScript; no `any` unless a third-party type forces it.
+- Use the theme tokens (`brand`, `cyan`, `pink`, `slate`, `surface`, `canvas`...) rather than raw
+  colours so both themes keep working.
+- ESLint and Prettier (with Tailwind class sorting) are enforced in CI.
+- Tests live next to the code as `*.test.ts(x)` (Vitest + Testing Library).
+
+## Extending the knowledge base
+
+- **Add a service:** `knowledge_base/databases/<csp>_<name>.yaml` with `source_url` and
+  `last_verified`, then its pricing in `pricing.yaml`; rebuild the snapshot and run `make kb-check`.
+- **Add a rule:** add it to `rules.yaml` and a golden case in `backend/tests/engine/golden/` if it
+  changes rankings.
+- **Add a sample scenario:** add it to `samples.yaml`; the test suite runs every sample.
+- **Change engine statuses:** edit `engines.yaml` (mainstream, supported, legacy).
+
+Rebuild price snapshots from the official price lists:
+
+```bash
+cd backend
+.venv/bin/python -m app.pricing.snapshot azure   # Retail Prices API
+.venv/bin/python -m app.pricing.snapshot aws     # public bulk price files (large)
+.venv/bin/python -m app.pricing.snapshot gcp     # Cloud Billing Catalog API, needs GCP_BILLING_API_KEY
+```
+
+## Definition of done
+
+- Tests added or updated and passing; coverage gate holds.
+- Lint, format and type checks pass.
+- Knowledge base entries include `last_verified` and `source_url`.
+- API changes are reflected in `docs/11_TECHNICAL_REFERENCE.md`.
 - No secrets committed.
-
-## How to work in this repo
-- Before a large change, write a short plan and list files you will touch.
-- Prefer extending YAML rules over hardcoding logic in Python.
-- When unsure about a cloud service capability, add it to `docs/OPEN_QUESTIONS.md`
-  instead of guessing.
