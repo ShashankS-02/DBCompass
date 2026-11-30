@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build the static SPA, then serve it with nginx (which also proxies /api to the backend).
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
