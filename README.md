@@ -18,7 +18,7 @@ plans the migration.
 ![Coverage](https://img.shields.io/badge/backend%20coverage-91%25-brightgreen)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8B6DFF)](LICENSE)
 
-**[Live demo](https://dbcompass.vercel.app)** · [API docs](https://dbcompass.vercel.app/api/docs) · [Architecture](docs/11_TECHNICAL_REFERENCE.md) · [How it works](docs/10_HOW_RECOMMENDATIONS_WORK.md)
+**[Live demo](https://db-compass-two.vercel.app)** · [API docs](https://db-compass-two.vercel.app/api/docs) · [Architecture](docs/11_TECHNICAL_REFERENCE.md) · [How it works](docs/10_HOW_RECOMMENDATIONS_WORK.md)
 
 <img src="docs/screenshots/home.png" alt="DBCompass home page" width="900" />
 
