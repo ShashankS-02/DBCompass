@@ -5,7 +5,7 @@
 #   powershell -ExecutionPolicy Bypass -File .\setup-windows.ps1 start    start the app without reinstalling
 #
 # Needs Python 3.11+ and Node.js 20+. If they are missing and winget is available, the script offers
-# to install them. Runs locally with SQLite and the dev sign-in bypass: no Docker, no Azure.
+# to install them. Runs locally with SQLite: no Docker, no cloud account.
 param([string]$Command = "")
 
 $ErrorActionPreference = "Stop"
@@ -105,7 +105,7 @@ function New-EnvFiles {
     if (Test-Path $envFile) { Write-Ok ".env already exists (kept as is)" }
     else {
         Copy-Item (Join-Path $Root ".env.example") $envFile
-        Write-Ok "Created .env (local SQLite database, dev sign-in bypass)"
+        Write-Ok "Created .env (local SQLite database)"
     }
     $frontendEnv = Join-Path $Frontend ".env.local"
     if (Test-Path $frontendEnv) { Write-Ok "frontend\.env.local already exists (kept as is)" }
@@ -129,7 +129,7 @@ function Install-Backend {
     }
     & $VenvPython -m pip install --quiet --upgrade pip
     & $VenvPython -m pip install --quiet -r (Join-Path $Backend "requirements.txt")
-    if ($LASTEXITCODE -ne 0) { Stop-WithError "pip install failed. Behind a corporate proxy? See 'Quick setup' in README.md." }
+    if ($LASTEXITCODE -ne 0) { Stop-WithError "pip install failed. Behind a proxy? See 'Quick setup' in README.md." }
     Write-Ok "Python packages installed"
 }
 
@@ -139,7 +139,7 @@ function Install-Frontend {
     try {
         # npm.cmd, not npm.ps1: PowerShell would swallow "--" arguments passed to npm.ps1.
         npm.cmd ci --no-audit --no-fund --loglevel=error
-        if ($LASTEXITCODE -ne 0) { Stop-WithError "npm install failed. Behind a corporate proxy? See 'Quick setup' in README.md." }
+        if ($LASTEXITCODE -ne 0) { Stop-WithError "npm install failed. Behind a proxy? See 'Quick setup' in README.md." }
     } finally { Pop-Location }
     Write-Ok "npm packages installed"
 }

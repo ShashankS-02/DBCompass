@@ -1,7 +1,7 @@
 # Python
 __pycache__/
 *.py[cod]
-.venv/
+.venv
 venv/
 .pytest_cache/
 *.egg-info/
@@ -29,3 +29,12 @@ frontend/.env.local
 
 # Local logs (setup scripts)
 *.log
+
+# Test and lint output
+.coverage
+coverage.xml
+coverage/
+.ruff_cache/
+
+# Vercel
+.vercel

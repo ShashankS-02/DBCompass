@@ -1,6 +1,8 @@
+# Production-like stack: PostgreSQL + FastAPI + nginx serving the built SPA.
+#   cp .env.example .env && docker compose up --build   →   http://localhost:8080
 services:
   postgres:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-dbcompass}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-locally}
@@ -20,25 +22,18 @@ services:
         required: false
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dbcompass}:${POSTGRES_PASSWORD:-change-me-locally}@postgres:5432/${POSTGRES_DB:-dbcompass}
-      DEV_AUTH_BYPASS: ${DEV_AUTH_BYPASS:-true}
-      CORS_ORIGINS: http://localhost:5173
-      DOCS_DIR: /docs
-    ports:
-      - "8000:8000"
+      CORS_ORIGINS: http://localhost:8080
     volumes:
-      - ./knowledge_base:/knowledge_base   # writable: POST /api/pricing/refresh/azure saves snapshots
-      - ./docs:/docs:ro                    # Help guides (M11)
+      - ./knowledge_base:/knowledge_base # writable: POST /api/pricing/refresh/azure saves snapshots
+      - ./docs:/docs:ro # Help guides
     depends_on:
       postgres:
         condition: service_healthy
 
   frontend:
     build: ./frontend
-    environment:
-      VITE_API_PROXY_TARGET: http://backend:8000
-      VITE_DEV_AUTH_BYPASS: ${DEV_AUTH_BYPASS:-true}
     ports:
-      - "5173:5173"
+      - "8080:8080"
     depends_on:
       - backend
 

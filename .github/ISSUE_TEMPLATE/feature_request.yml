@@ -1,0 +1,19 @@
+name: Feature or catalog request
+description: Suggest a feature, a new database service, or a rule change
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter?
+  - type: input
+    id: source
+    attributes:
+      label: Official source (for catalog or pricing changes)
+      placeholder: https://...

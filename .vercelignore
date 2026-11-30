@@ -1,0 +1,10 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+backend/tests
+backend/*.db
+frontend/coverage
+frontend/dist
+.claude
+*.log

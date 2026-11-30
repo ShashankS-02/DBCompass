@@ -8,7 +8,7 @@
 #   DBCOMPASS_BACKEND_PORT=8010 DBCOMPASS_FRONTEND_PORT=5180 ./setup-mac.sh start
 #
 # Needs Python 3.11+ and Node.js 20+. If they are missing and Homebrew is installed, the script
-# offers to install them. Runs locally with SQLite and the dev sign-in bypass: no Docker, no Azure.
+# offers to install them. Runs locally with SQLite: no Docker, no cloud account.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -76,7 +76,7 @@ create_env_files() {
     ok ".env already exists (kept as is)"
   else
     cp "$ROOT/.env.example" "$ROOT/.env"
-    ok "Created .env (local SQLite database, dev sign-in bypass)"
+    ok "Created .env (local SQLite database)"
   fi
   if [[ -f "$FRONTEND/.env.local" ]]; then
     ok "frontend/.env.local already exists (kept as is)"
@@ -96,14 +96,14 @@ install_backend() {
   fi
   "$VENV/bin/python" -m pip install --quiet --upgrade pip
   "$VENV/bin/python" -m pip install --quiet -r "$BACKEND/requirements.txt" ||
-    fail "pip install failed. Behind a corporate proxy? See 'Quick setup' in README.md."
+    fail "pip install failed. Behind a proxy? See 'Quick setup' in README.md."
   ok "Python packages installed"
 }
 
 install_frontend() {
   bold "4/5  Installing the frontend (npm packages)"
   (cd "$FRONTEND" && npm ci --no-audit --no-fund --loglevel=error) ||
-    fail "npm install failed. Behind a corporate proxy? See 'Quick setup' in README.md."
+    fail "npm install failed. Behind a proxy? See 'Quick setup' in README.md."
   ok "npm packages installed"
 }
 

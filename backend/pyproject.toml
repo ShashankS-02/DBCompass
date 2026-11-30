@@ -1,8 +1,51 @@
 [project]
 name = "dbcompass-backend"
-version = "0.1.0"
+version = "2.0.0"
+description = "DBCompass API: database, cloud and migration recommendations."
 requires-python = ">=3.11"
+license = { text = "MIT" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+addopts = "-ra"
+filterwarnings = [
+    "ignore::DeprecationWarning:starlette.*",
+    "ignore:.*HTTP_422_UNPROCESSABLE_ENTITY.*:DeprecationWarning",
+]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+omit = ["app/pricing/snapshot.py", "app/pricing/gcp_auth.py"]
+
+[tool.coverage.report]
+show_missing = false
+skip_covered = true
+fail_under = 80
+
+[tool.ruff]
+target-version = "py311"
+line-length = 160
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify, naming, comprehensions
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "N", "C4"]
+ignore = [
+    "B008",   # FastAPI's Depends() in argument defaults is the intended pattern
+    "SIM108", # explicit if/else is preferred over ternaries (CONTRIBUTING.md)
+    "E501",   # line length is the formatter's job; long literal strings are allowed
+    "SIM110", # explicit for loops are preferred over any()/all() generators (CONTRIBUTING.md)
+    "UP038",  # deprecated rule; tuple isinstance checks are fine
+    "N818",   # exception names describe the condition (RequirementsInvalid), not the type
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["N802", "N806"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.ruff.format]
+quote-style = "double"

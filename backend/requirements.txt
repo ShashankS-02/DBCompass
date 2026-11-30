@@ -4,11 +4,9 @@ pydantic==2.10.4
 pydantic-settings==2.7.0
 sqlalchemy==2.0.36
 psycopg[binary]==3.2.3
-pyjwt[crypto]==2.15.1
+pyjwt[crypto]==2.15.1  # signs the GCP service-account token for price snapshot builds
 pyyaml==6.0.2
 httpx==0.28.1
 openai==1.57.0
 reportlab==5.0.1
 
-# tests
-pytest==9.2.0

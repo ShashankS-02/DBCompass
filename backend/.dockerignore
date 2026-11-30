@@ -1,5 +1,8 @@
 .venv
 __pycache__
 .pytest_cache
-*.db
+.ruff_cache
 tests
+*.db
+*.log
+.coverage
