@@ -4,6 +4,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 APP_VERSION = "2.0.0"
@@ -17,7 +18,11 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=(REPO_ROOT / ".env", ".env"), extra="ignore", env_ignore_empty=True)
 
     admin_api_token: str = ""  # enables POST /api/pricing/refresh/{csp} when sent as X-Admin-Token
-    database_url: str = DEFAULT_SQLITE_URL
+    # DATABASE_URL, or the names hosted PostgreSQL integrations set (Vercel Postgres / Neon, Supabase).
+    database_url: str = Field(
+        default=DEFAULT_SQLITE_URL,
+        validation_alias=AliasChoices("DATABASE_URL", "POSTGRES_URL", "NEON_DATABASE_URL", "STORAGE_DATABASE_URL", "STORAGE_URL", "SUPABASE_DB_URL"),
+    )
     log_level: str = "INFO"
     cors_origins: str = "http://localhost:5173"
     knowledge_base_dir: Path = REPO_ROOT / "knowledge_base"
@@ -52,6 +57,16 @@ class Settings(BaseSettings):
         if url == DEFAULT_SQLITE_URL and os.environ.get("VERCEL"):
             url = "sqlite:////tmp/dbcompass.db"
         return url
+
+    @property
+    def storage_kind(self) -> str:
+        """ "postgresql", "sqlite", or "sqlite-ephemeral" (serverless /tmp fallback), for the health check."""
+        url = self.sqlalchemy_database_url
+        if url.startswith("postgresql"):
+            return "postgresql"
+        if url.startswith("sqlite:////tmp/"):
+            return "sqlite-ephemeral"
+        return "sqlite"
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -560,7 +560,7 @@ function SystemStatus({ health, pricing }: { health: LoadState<HealthResponse>; 
       state: health,
       text:
         health.status === "ok"
-          ? `v${health.data.version} · database ${health.data.database}`
+          ? `v${health.data.version} · ${health.data.storage ?? "database"} ${health.data.database}`
           : health.status === "error"
             ? health.message
             : "checking…",

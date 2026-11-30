@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends
 
 from app.auth.workspace import get_current_user
-from app.config import APP_VERSION
+from app.config import APP_VERSION, get_settings
 from app.db.session import database_is_reachable
 from app.models.common import CurrentUser, HealthResponse
 
@@ -14,7 +14,7 @@ router = APIRouter(tags=["health"])
 def health() -> HealthResponse:
     """Report liveness. Unauthenticated so load balancers and compose can probe it."""
     database_status = "ok" if database_is_reachable() else "unavailable"
-    return HealthResponse(status="ok", version=APP_VERSION, database=database_status)
+    return HealthResponse(status="ok", version=APP_VERSION, database=database_status, storage=get_settings().storage_kind)
 
 
 @router.get("/me", response_model=CurrentUser)

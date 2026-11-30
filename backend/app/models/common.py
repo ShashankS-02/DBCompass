@@ -11,6 +11,7 @@ class HealthResponse(BaseModel):
     status: Literal["ok"]
     version: str
     database: Literal["ok", "unavailable"]
+    storage: str = "sqlite"  # postgresql | sqlite | sqlite-ephemeral
 
 
 class CurrentUser(BaseModel):

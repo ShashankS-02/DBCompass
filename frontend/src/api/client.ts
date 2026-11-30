@@ -67,6 +67,7 @@ export interface HealthResponse {
   status: "ok";
   version: string;
   database: "ok" | "unavailable";
+  storage?: "postgresql" | "sqlite" | "sqlite-ephemeral";
 }
 
 export interface CurrentUser {
