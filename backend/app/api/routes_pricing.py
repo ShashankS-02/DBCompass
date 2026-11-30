@@ -1,15 +1,15 @@
 """Price snapshot status and (admin-only) live Azure refresh."""
 
 import logging
+import secrets
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel
 
-from app.auth.entra import get_current_user
-from app.config import get_settings
-from app.db.assessments import ADMIN_ROLE
-from app.knowledge.loader import get_price_index, get_pricing_config
+from app.auth.workspace import get_current_user
+from app.config import Settings, get_settings
+from app.knowledge.loader import get_currency_config, get_price_index, get_pricing_config
 from app.models.common import CurrentUser
 from app.pricing.price_cache import write_snapshot
 from app.pricing.snapshot import build_snapshot
@@ -37,8 +37,8 @@ class PricingStatus(BaseModel):
     snapshots: list[CspPricingStatus]
     priced_services: int
     not_priced_services: int
-    inr_per_usd: float | None
-    inr_rate_date: str
+    currency_rates: dict[str, float]
+    rates_as_of: str
 
 
 @router.get("/pricing/status", response_model=PricingStatus)
@@ -58,21 +58,25 @@ def pricing_status(current_user: CurrentUser = Depends(get_current_user)) -> Pri
                 unmatched=snapshot.unmatched if snapshot else [],
             )
         )
-    settings = get_settings()
+    currencies = get_currency_config()
     return PricingStatus(
         snapshots=snapshots,
         priced_services=len(config.services),
         not_priced_services=len(config.not_priced),
-        inr_per_usd=settings.inr_per_usd,
-        inr_rate_date=settings.inr_rate_date,
+        currency_rates=currencies.rates(),
+        rates_as_of=currencies.rate_date.isoformat(),
     )
 
 
 @router.post("/pricing/refresh/{csp}", response_model=CspPricingStatus)
-def refresh_prices(csp: str, current_user: CurrentUser = Depends(get_current_user)) -> CspPricingStatus:
-    """Fetch live prices for a CSP and replace its snapshot. dba_admin only; Azure only."""
-    if ADMIN_ROLE not in current_user.roles:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="dba_admin role required")
+def refresh_prices(
+    csp: str,
+    x_admin_token: str | None = Header(default=None),
+    settings: Settings = Depends(get_settings),
+) -> CspPricingStatus:
+    """Fetch live prices for a CSP and replace its snapshot. Needs ADMIN_API_TOKEN; Azure only."""
+    if not settings.admin_api_token or x_admin_token is None or not secrets.compare_digest(x_admin_token, settings.admin_api_token):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin token required")
     if csp not in LIVE_REFRESH_CSPS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only Azure refreshes live; use the CLI for AWS and GCP")
     try:
@@ -80,10 +84,13 @@ def refresh_prices(csp: str, current_user: CurrentUser = Depends(get_current_use
     except httpx.HTTPError as error:
         logger.error("Price refresh for %s failed: %s", csp, error)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Price list could not be fetched") from error
-    write_snapshot(get_settings().knowledge_base_dir, snapshot)
+    write_snapshot(settings.knowledge_base_dir, snapshot)
     get_price_index.cache_clear()
     logger.info("Refreshed %s prices: %d prices", csp, len(snapshot.prices))
     return CspPricingStatus(
-        csp=csp, fetched_at=snapshot.fetched_at.isoformat(), regions=snapshot.regions,
-        price_count=len(snapshot.prices), unmatched=snapshot.unmatched,
+        csp=csp,
+        fetched_at=snapshot.fetched_at.isoformat(),
+        regions=snapshot.regions,
+        price_count=len(snapshot.prices),
+        unmatched=snapshot.unmatched,
     )

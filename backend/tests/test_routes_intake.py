@@ -6,13 +6,13 @@ from fastapi.testclient import TestClient
 def test_intake_config_is_served(client: TestClient) -> None:
     body = client.get("/api/intake").json()
 
-    assert body["org_support"]["engines"]["oracle"]["status"] == "strategic"
-    assert body["org_support"]["engines"]["sybase"]["status"] == "sunset"
+    assert body["engine_catalog"]["engines"]["oracle"]["status"] == "mainstream"
+    assert body["engine_catalog"]["engines"]["sybase"]["status"] == "legacy"
     assert set(body["engine_features"]["engines"]) >= {"oracle", "sql_server", "postgresql", "mongodb", "sybase", "vertica"}
     oracle_features = body["engine_features"]["engines"]["oracle"]["features"]
     assert any(feature["feature"] == "rac" and "cluster_database" in feature["how_to_check"] for feature in oracle_features)
     assert "oracle" in body["commercial_engines"]
-    assert set(body["org_support"]["special_cases"]) == {"caching", "vector_search", "analytics"}
+    assert set(body["engine_catalog"]["special_cases"]) == {"caching", "vector_search", "analytics"}
 
 
 def test_history_rows_carry_the_application_name(client: TestClient) -> None:

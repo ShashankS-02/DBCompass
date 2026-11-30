@@ -16,13 +16,9 @@ def find_unanswered_quick_fields(catalog: QuestionCatalog, answers: dict) -> lis
     return unanswered_field_ids
 
 
-def build_validation_report(
-    catalog: QuestionCatalog, requirements: RequirementsInput
-) -> ValidationReport:
+def build_validation_report(catalog: QuestionCatalog, requirements: RequirementsInput) -> ValidationReport:
     """Validate answers and priorities, and preview defaults and weights."""
-    normalised_answers, answer_errors, ignored_field_ids = validate_answers(
-        catalog, requirements.answers, requirements.migrating
-    )
+    normalised_answers, answer_errors, ignored_field_ids = validate_answers(catalog, requirements.answers, requirements.migrating)
     normalised_priorities, priority_errors = validate_priorities(catalog, requirements.priorities)
     errors = answer_errors + priority_errors
 
@@ -32,9 +28,7 @@ def build_validation_report(
         answers=normalised_answers,
         priorities=normalised_priorities,
     )
-    dimension_weights = compute_dimension_weights(
-        normalised_priorities, catalog.priority_sliders, catalog.fixed_dimension_weights
-    )
+    dimension_weights = compute_dimension_weights(normalised_priorities, catalog.priority_sliders, catalog.fixed_dimension_weights)
     return ValidationReport(
         valid=not errors,
         errors=errors,

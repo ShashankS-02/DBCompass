@@ -55,9 +55,7 @@ def test_invalid_mode_is_rejected(client: TestClient) -> None:
     assert response.status_code == 422
 
 
-def test_questions_require_auth(client: TestClient, override_settings) -> None:
-    override_settings(dev_auth_bypass=False, entra_tenant_id="t", entra_api_client_id="c")
-
+def test_questions_are_public(client: TestClient) -> None:
     response = client.get("/api/questions")
 
-    assert response.status_code == 401
+    assert response.status_code == 200

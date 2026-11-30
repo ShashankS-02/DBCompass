@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends
 
-from app.auth.entra import get_current_user
+from app.auth.workspace import get_current_user
 from app.knowledge.loader import get_question_catalog
 from app.models.common import CurrentUser
 from app.models.questions import FormMode, QuestionCatalog, QuestionSchema, Section

@@ -48,9 +48,16 @@ def test_readiness_is_none_for_a_new_application_and_unknown_when_unanswered() -
 
 def test_assessment_carries_readiness_for_an_existing_database(knowledge) -> None:
     answers = {
-        "app.tier": "tier_1", "app.origin": "vendor", "app.vendor_name": "Acme", "app.vendor_migration_support": "no_support",
-        "mig.source_engine": {"engine": "oracle", "version": "19c"}, "mig.source_platform": "on_prem",
-        "data.shape": ["relational"], "team.source_skills": "partial", "team.target_skills": "no_skills", "team.capacity": "partial",
+        "app.tier": "tier_1",
+        "app.origin": "vendor",
+        "app.vendor_name": "Acme",
+        "app.vendor_migration_support": "no_support",
+        "mig.source_engine": {"engine": "oracle", "version": "19c"},
+        "mig.source_platform": "on_prem",
+        "data.shape": ["relational"],
+        "team.source_skills": "partial",
+        "team.target_skills": "no_skills",
+        "team.capacity": "partial",
     }
     result = outcome(knowledge, answers, migrating=True)
     assert result.readiness is not None
@@ -83,12 +90,18 @@ def test_every_target_in_the_catalog_runs_a_supported_engine(knowledge) -> None:
     for service in knowledge.services:
         if service.special_case is None:
             for engine in service.engines:
-                assert knowledge.org_support.is_target_supported(engine), f"{service.id} runs {engine}"
+                assert knowledge.engine_catalog.is_target_supported(engine), f"{service.id} runs {engine}"
 
 
 def test_vendor_certified_engine_is_boosted(knowledge) -> None:
-    answers = {"app.tier": "tier_2", "data.shape": ["relational"], "wl.peak_tps": 500, "app.origin": "vendor", "app.vendor_name": "Acme",
-               "app.vendor_certified_db": {"engine": "sql_server", "version": "2019"}}
+    answers = {
+        "app.tier": "tier_2",
+        "data.shape": ["relational"],
+        "wl.peak_tps": 500,
+        "app.origin": "vendor",
+        "app.vendor_name": "Acme",
+        "app.vendor_certified_db": {"engine": "sql_server", "version": "2019"},
+    }
     result = outcome(knowledge, answers)
     assert "R-VENDOR-001" in result.trace.rules_fired
     assert result.recommendations[0].components[0].engine == "sql_server"

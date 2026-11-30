@@ -21,7 +21,7 @@ class StrictModel(BaseModel):
 
 
 class PlannerSettings(StrictModel):
-    migration_deadline: date
+    default_runway_months: int = Field(ge=1, le=120)  # deadline when the request sets no target_date
     effective_link_utilisation: float = Field(gt=0, le=1)
     offline_device_threshold_hours: float = Field(gt=0)
     cdc_max_share_of_bandwidth: float = Field(gt=0, le=1)
@@ -131,6 +131,7 @@ class MigrationPlanRequest(StrictModel):
     refactor_person_days: EffortRange | None = None  # a team's own estimate from a code review
     team_size: int | None = Field(default=None, ge=1, le=100)
     start_date: date | None = None
+    target_date: date | None = None  # the date the migration must be finished by; default: start + runway
 
     @model_validator(mode="after")
     def check_range(self) -> "MigrationPlanRequest":

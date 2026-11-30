@@ -98,15 +98,13 @@ def test_unknown_field_is_an_error(client: TestClient) -> None:
         ("data.shape", ["relational", "spreadsheet"], "'spreadsheet' is not an allowed option"),
         ("sec.compliance", ["none", "pci_dss"], "cannot be combined"),
         ("cost.monthly_cap", 5000, "amount and currency"),
-        ("cost.monthly_cap", {"amount": 100, "currency": "eur"}, "currency must be"),
+        ("cost.monthly_cap", {"amount": 100, "currency": "xyz"}, "currency must be"),
         ("cost.monthly_cap", {"amount": -1}, "zero or more"),
         ("app.existing_db", {"engine": "foxpro"}, "engine must be one of"),
         ("mig.charset", "x" * 201, "at most 200"),
     ],
 )
-def test_bad_answers_are_reported(
-    client: TestClient, field_id: str, bad_value: Any, message_part: str
-) -> None:
+def test_bad_answers_are_reported(client: TestClient, field_id: str, bad_value: Any, message_part: str) -> None:
     report = validate(client, migrating=True, answers={field_id: bad_value})
 
     assert report["valid"] is False

@@ -1,0 +1,52 @@
+# Database engines DBCompass knows about, and how it treats each one.
+#
+# The service catalog (knowledge_base/databases) only contains targets on mainstream or supported
+# engines, plus a few special-purpose services (`special_case` in the entry) that exist for one need:
+# caching, vector / full-text search, or analytics. The checker enforces both. Nothing here changes scores.
+#
+# status:
+#   mainstream - widely adopted engine with first-class managed services on AWS, Google Cloud and Azure
+#   supported  - recommended as a target where it fits, with fewer managed options
+#   legacy     - accepted as a migration SOURCE only: no current managed cloud target, so plans move off it
+# Edit this file to match your own team's standards (for example, mark an engine legacy to stop
+# recommending it).
+version: 3
+last_verified: 2026-11-30
+
+statuses:
+  mainstream: "Mainstream target"
+  supported: "Supported target"
+  legacy: "Legacy: accepted as a source, not offered as a target"
+
+engines:
+  oracle:     {status: mainstream, label: Oracle}
+  postgresql: {status: mainstream, label: PostgreSQL}
+  sql_server: {status: mainstream, label: SQL Server}
+  mongodb:    {status: mainstream, label: MongoDB}
+  mysql:      {status: mainstream, label: MySQL}
+  cassandra:  {status: supported, label: Cassandra}
+  couchbase:  {status: supported, label: Couchbase}
+  db2:        {status: supported, label: Db2}
+  sybase:     {status: legacy, label: Sybase ASE, note: "Move to SQL Server or PostgreSQL."}
+  informix:   {status: legacy, label: Informix, note: "Move to PostgreSQL or Db2."}
+  vertica:    {status: legacy, label: Vertica, note: "Move to a cloud warehouse (Redshift, BigQuery, Fabric)."}
+
+# Special-purpose services may be the PRIMARY store only when one of the `primary_when` conditions
+# holds (same condition syntax as rules.yaml). Otherwise they are only offered as an add-on component
+# of a combination (cache, search, vector or analytics role) or under "If you need..." on the result.
+special_cases:
+  caching:
+    label: Caching
+    description: "In-memory stores (Redis / Valkey / Memcached) for sub-millisecond reads and session state."
+    primary_when: []
+  vector_search:
+    label: Vector and full-text search
+    description: "Search services for AI similarity search and full-text search next to the system of record."
+    primary_when:
+      - {field: data.shape, op: contains_any, value: [vector, full_text]}
+  analytics:
+    label: Analytics
+    description: "Cloud warehouses for BI, batch reporting and large scans; usually fed from the primary database."
+    primary_when:
+      - {field: app.type, op: eq, value: analytics_bi}
+      - {field: wl.pattern, op: eq, value: olap}

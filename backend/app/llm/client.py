@@ -1,4 +1,4 @@
-"""Shared Azure AI Foundry / Azure OpenAI client used by the explainer.
+"""LLM clients used by the explainer: any OpenAI-compatible API, or Azure OpenAI.
 
 The model is called in JSON mode only. Callers validate every answer; nothing the model
 returns is trusted without a check (CONTRIBUTING.md principles 1 and 2).
@@ -20,18 +20,12 @@ class LlmClient(Protocol):
     def complete_json(self, system: str, user: str) -> str: ...
 
 
-class AzureLlmClient:
-    """Azure AI Foundry / Azure OpenAI chat completion in JSON mode."""
+class ChatJsonClient:
+    """Chat completion in JSON mode over an `openai` SDK client (OpenAI-compatible or Azure)."""
 
-    def __init__(self, settings: Settings) -> None:
-        from openai import AzureOpenAI
-
-        self.client = AzureOpenAI(
-            azure_endpoint=settings.azure_openai_endpoint.rstrip("/"),
-            api_key=settings.azure_openai_api_key,
-            api_version=settings.azure_openai_api_version,
-        )
-        self.deployment = settings.azure_openai_deployment
+    def __init__(self, client: Any, model: str) -> None:
+        self.client = client
+        self.deployment = model
         self.send_temperature = True  # reasoning models accept only the default temperature
 
     def create(self, system: str, user: str) -> Any:
@@ -62,9 +56,30 @@ class AzureLlmClient:
         return response.choices[0].message.content or "{}"
 
 
+def openai_compatible_client(settings: Settings) -> ChatJsonClient:
+    """OpenAI, or any server speaking its chat API (OpenRouter, Groq, Together, Ollama, vLLM...)."""
+    from openai import OpenAI
+
+    return ChatJsonClient(OpenAI(api_key=settings.llm_api_key, base_url=settings.llm_base_url or None), settings.llm_model)
+
+
+def azure_client(settings: Settings) -> ChatJsonClient:
+    """Azure AI Foundry / Azure OpenAI."""
+    from openai import AzureOpenAI
+
+    client = AzureOpenAI(
+        azure_endpoint=settings.azure_openai_endpoint.rstrip("/"),
+        api_key=settings.azure_openai_api_key,
+        api_version=settings.azure_openai_api_version,
+    )
+    return ChatJsonClient(client, settings.azure_openai_deployment)
+
+
 def client_from_settings(settings: Settings) -> LlmClient | None:
-    """An Azure client when all four settings are present, else None (LLM step skipped)."""
-    required = (settings.azure_openai_endpoint, settings.azure_openai_api_key, settings.azure_openai_deployment, settings.azure_openai_api_version)
-    if not all(required):
-        return None
-    return AzureLlmClient(settings)
+    """The configured LLM client, or None when none is configured (explanations use the rule trace)."""
+    if settings.llm_api_key and settings.llm_model:
+        return openai_compatible_client(settings)
+    azure_required = (settings.azure_openai_endpoint, settings.azure_openai_api_key, settings.azure_openai_deployment, settings.azure_openai_api_version)
+    if all(azure_required):
+        return azure_client(settings)
+    return None

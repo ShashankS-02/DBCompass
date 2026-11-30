@@ -1,6 +1,6 @@
 """App database tables. More tables (feedback) arrive with their milestones."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import JSON, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
@@ -10,11 +10,11 @@ from app.db.session import Base
 
 def utc_now() -> datetime:
     """Current time in UTC, used as a column default."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class UserRow(Base):
-    """A portal user, keyed by Entra object id (or 'dev-user')."""
+    """A browser workspace, keyed by a digest of its id (see app/auth/workspace.py)."""
 
     __tablename__ = "users"
 
@@ -47,34 +47,6 @@ class MigrationPlanRow(Base):
     plan_json: Mapped[dict] = mapped_column(JSON)
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
-
-
-class DbRequestRow(Base):
-    """A database request with its justification and advisory verdict (M6 justification gate)."""
-
-    __tablename__ = "db_requests"
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    status: Mapped[str] = mapped_column(String(20), index=True)
-    input_json: Mapped[dict] = mapped_column(JSON)
-    evaluation_json: Mapped[dict] = mapped_column(JSON)
-    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
-
-
-class RequestEventRow(Base):
-    """Audit trail of a database request: who did what, when, and why."""
-
-    __tablename__ = "request_events"
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    request_id: Mapped[str] = mapped_column(ForeignKey("db_requests.id"), index=True)
-    actor_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    actor_name: Mapped[str] = mapped_column(String(200))
-    action: Mapped[str] = mapped_column(String(20))
-    note: Mapped[str | None] = mapped_column(String(2000), nullable=True)
-    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
 class ExplanationRow(Base):

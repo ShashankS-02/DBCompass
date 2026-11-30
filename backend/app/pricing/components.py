@@ -33,8 +33,13 @@ COMPONENT_LABELS: dict[str, str] = {
 }
 COMPONENT_ORDER: tuple[str, ...] = tuple(COMPONENT_LABELS)
 CORE_LINE_KINDS: dict[str, str] = {
-    "compute": "compute", "memory": "compute", "zone_redundancy": "ha_standby", "storage": "storage",
-    "reads": "requests", "writes": "requests", "throughput": "requests",
+    "compute": "compute",
+    "memory": "compute",
+    "zone_redundancy": "ha_standby",
+    "storage": "storage",
+    "reads": "requests",
+    "writes": "requests",
+    "throughput": "requests",
 }
 
 
@@ -70,7 +75,12 @@ def service_spec(line_context: "LineContext", kind: str) -> tuple[str, PriceComp
 
 
 def add_extra_line(
-    line_context: "LineContext", service_id: str, component_id: str, quantity: float, unit: str, description: str,
+    line_context: "LineContext",
+    service_id: str,
+    component_id: str,
+    quantity: float,
+    unit: str,
+    description: str,
 ) -> CostLine | None:
     """Append a priced line for an extra component; record it as unpriced (not missing) otherwise."""
     price = line_context.context.index.lookup(service_id, component_id, line_context.region, ON_DEMAND, {})
@@ -78,8 +88,15 @@ def add_extra_line(
         line_context.extras_missing.append(component_id.split(".")[0])
         return None
     line = CostLine(
-        component=component_id.split(".")[0], description=description, quantity=round(quantity, 4), unit=unit,
-        unit_usd=price.usd, monthly_usd=round(quantity * price.usd, 2), sku=price.sku, region=price.region, term=price.term,
+        component=component_id.split(".")[0],
+        description=description,
+        quantity=round(quantity, 4),
+        unit=unit,
+        unit_usd=price.usd,
+        monthly_usd=round(quantity * price.usd, 2),
+        sku=price.sku,
+        region=price.region,
+        term=price.term,
     )
     line_context.lines.append(line)
     return line
@@ -124,13 +141,21 @@ def add_io_line(line_context: "LineContext") -> None:
     config = line_context.context.config
     if spec.basis == "io_request":
         requests = average_tps(line_context) * config.io_per_transaction * config.seconds_per_month
-        add_extra_line(line_context, line_context.service.id, component_id, requests, "I/O requests", f"{config.io_per_transaction:g} I/O requests per transaction")
+        add_extra_line(
+            line_context, line_context.service.id, component_id, requests, "I/O requests", f"{config.io_per_transaction:g} I/O requests per transaction"
+        )
         return
     extra_iops = max(0, line_context.sizing.iops - spec.included_iops)
     if extra_iops == 0:
-        line_context.component_notes["io"] = ("included", 0.0, f"Needs about {line_context.sizing.iops:,} IOPS; {spec.included_iops:,} are included with the storage.")
+        line_context.component_notes["io"] = (
+            "included",
+            0.0,
+            f"Needs about {line_context.sizing.iops:,} IOPS; {spec.included_iops:,} are included with the storage.",
+        )
         return
-    add_extra_line(line_context, line_context.service.id, component_id, extra_iops, "IOPS-months", f"{extra_iops:,} IOPS above the {spec.included_iops:,} included")
+    add_extra_line(
+        line_context, line_context.service.id, component_id, extra_iops, "IOPS-months", f"{extra_iops:,} IOPS above the {spec.included_iops:,} included"
+    )
 
 
 def add_proxy_line(line_context: "LineContext") -> None:
@@ -211,7 +236,11 @@ def add_audit_logs_line(line_context: "LineContext") -> None:
     gb = average_tps(line_context) * config.seconds_per_month * config.audit_kb_per_transaction / (1024 * 1024)
     line = add_extra_line(line_context, service_id, component_id, gb, "GB ingested", f"About {gb:,.1f} GB of audit records a month")
     if line is not None:
-        line_context.component_notes["audit_logs"] = ("estimated", line.monthly_usd, f"Volume assumes {config.audit_kb_per_transaction:g} KB of audit data per transaction.")
+        line_context.component_notes["audit_logs"] = (
+            "estimated",
+            line.monthly_usd,
+            f"Volume assumes {config.audit_kb_per_transaction:g} KB of audit data per transaction.",
+        )
 
 
 def add_extra_lines(line_context: "LineContext") -> None:
@@ -279,9 +308,7 @@ def summarise_components(line_context: "LineContext", multiplier: float) -> list
             entries[component] = line_context.component_notes[component]
         elif amount > 0:
             entries[component] = ("priced", amount, "From the official price list.")
-        elif component in line_context.extras_missing:
-            entries[component] = ("not_priced", None, NOT_PRICED_REASONS[component])
-        elif component == "backup":
+        elif component in line_context.extras_missing or component == "backup":
             entries[component] = ("not_priced", None, NOT_PRICED_REASONS[component])
         elif component == "io" and line_context.service.deployment == "iaas":
             entries[component] = ("not_priced", None, "Disk IOPS / throughput above the volume baseline are not priced for self-managed VMs.")

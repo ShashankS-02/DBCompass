@@ -1,4 +1,4 @@
-"""Turn priority slider positions into scoring dimension weights (OPEN_QUESTIONS #2)."""
+"""Turn priority slider positions into scoring dimension weights."""
 
 from app.models.questions import PrioritySlider
 

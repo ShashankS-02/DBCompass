@@ -27,15 +27,27 @@ def enable_sqlite_foreign_keys(dbapi_connection: Any, connection_record: Any) ->
 
 @lru_cache
 def get_engine() -> Engine:
-    """Create the engine once, from DATABASE_URL."""
-    database_url = get_settings().database_url
+    """Create the engine once, from DATABASE_URL, and make sure the tables exist.
+
+    Creating tables here (not only at startup) keeps serverless platforms working, where the
+    ASGI lifespan may not run before the first request.
+    """
+    database_url = get_settings().sqlalchemy_database_url
     connect_args = {}
     if database_url.startswith("sqlite"):
         connect_args["check_same_thread"] = False
     engine = create_engine(database_url, connect_args=connect_args, pool_pre_ping=True)
     if database_url.startswith("sqlite"):
         event.listen(engine, "connect", enable_sqlite_foreign_keys)
+    create_tables(engine)
     return engine
+
+
+def create_tables(engine: Engine) -> None:
+    """Create any missing tables (idempotent). The schema is small and additive, so no migration tool yet."""
+    from app.db import tables  # noqa: F401  (registers models on Base.metadata)
+
+    Base.metadata.create_all(bind=engine)
 
 
 @lru_cache
@@ -54,10 +66,8 @@ def get_db_session() -> Iterator[Session]:
 
 
 def init_db() -> None:
-    """Create all tables. Hackathon stand-in for Alembic migrations."""
-    from app.db import tables  # noqa: F401  (registers models on Base.metadata)
-
-    Base.metadata.create_all(bind=get_engine())
+    """Connect at startup so a bad DATABASE_URL fails fast; tables are created with the engine."""
+    get_engine()
 
 
 def database_is_reachable() -> bool:

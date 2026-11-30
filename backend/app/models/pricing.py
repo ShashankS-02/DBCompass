@@ -32,8 +32,20 @@ Basis = Literal[
 # summary and added to the total when priced, but a missing price for one never marks the
 # estimate incomplete.
 ComponentKind = Literal[
-    "compute", "memory", "zone_redundancy", "storage", "reads", "writes", "throughput",
-    "backup", "io", "proxy", "egress", "private_endpoint", "kms_key", "audit_logs",
+    "compute",
+    "memory",
+    "zone_redundancy",
+    "storage",
+    "reads",
+    "writes",
+    "throughput",
+    "backup",
+    "io",
+    "proxy",
+    "egress",
+    "private_endpoint",
+    "kms_key",
+    "audit_logs",
 ]
 EXTRA_KINDS: tuple[str, ...] = ("backup", "io", "proxy", "egress", "private_endpoint", "kms_key", "audit_logs")
 SHARED_SERVICE_SUFFIX = ".shared"  # pseudo service id "<csp>.shared" for CSP-wide components

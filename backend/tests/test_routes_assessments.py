@@ -2,7 +2,7 @@
 
 from fastapi.testclient import TestClient
 
-from app.auth.entra import get_current_user
+from app.auth.workspace import get_current_user
 from app.main import app
 from app.models.common import CurrentUser
 
@@ -25,7 +25,7 @@ def test_create_returns_ranked_result_with_trace(client: TestClient) -> None:
     result = create(client)
 
     assert result["id"]
-    assert result["created_by"] == "dev-user"
+    assert result["created_by"] == "anonymous"
     assert result["recommendations"][0]["rank"] == 1
     assert result["trace"]["rules_fired"]
     assert result["input"]["answers"]["app.type"] == "web_api"
@@ -57,23 +57,21 @@ def test_history_lists_own_assessments_newest_first(client: TestClient) -> None:
     assert history[0]["top_recommendation"]
 
 
-def test_other_users_cannot_read(client: TestClient) -> None:
+def test_results_are_shared_by_link_but_history_is_private(client: TestClient) -> None:
     created = create(client)
-    app.dependency_overrides[get_current_user] = lambda: CurrentUser(
-        user_id="someone-else", name="Other", roles=["user"], auth_mode="entra"
-    )
+    app.dependency_overrides[get_current_user] = lambda: CurrentUser(user_id="someone-else", name="Other", auth_mode="workspace")
 
-    assert client.get(f"/api/assessments/{created['id']}").status_code == 404
+    assert client.get(f"/api/assessments/{created['id']}").status_code == 200
     assert created["id"] not in [row["id"] for row in client.get("/api/assessments").json()]
 
 
-def test_dba_admin_can_read_any(client: TestClient) -> None:
-    created = create(client)
-    app.dependency_overrides[get_current_user] = lambda: CurrentUser(
-        user_id="dba", name="DBA", roles=["dba_admin"], auth_mode="entra"
-    )
+def test_workspace_header_scopes_history(client: TestClient) -> None:
+    mine = {"X-Workspace-Id": "workspace-aaaa-1111"}
+    theirs = {"X-Workspace-Id": "workspace-bbbb-2222"}
+    created = client.post("/api/assessments", json={"answers": ANSWERS}, headers=mine).json()
 
-    assert client.get(f"/api/assessments/{created['id']}").status_code == 200
+    assert created["id"] in [row["id"] for row in client.get("/api/assessments", headers=mine).json()]
+    assert created["id"] not in [row["id"] for row in client.get("/api/assessments", headers=theirs).json()]
 
 
 def test_unknown_id_is_404(client: TestClient) -> None:

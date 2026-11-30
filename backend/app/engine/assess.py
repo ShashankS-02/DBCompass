@@ -11,8 +11,8 @@ from app.engine.baseline import build_baselines, engine_label, service_display_n
 from app.engine.combiner import Combination, build_combination, component_needs
 from app.engine.costing import apply_budget_filter, balanced_costs, pricing_summary, recommendation_tiers
 from app.engine.defaults import intended_engine, resolve_requirements
-from app.engine.readiness import assess_readiness
 from app.engine.filters import filter_services, rules_for_scope
+from app.engine.readiness import assess_readiness
 from app.engine.rules import fired_rules
 from app.engine.scorer import score_all
 from app.engine.setup_guide import build_setup_guide
@@ -162,12 +162,8 @@ def size_everything(services: list[ServiceEntry], values: dict[str, Any], knowle
     component: dict[str, SizingResult] = {}
     for service in services:
         offered = knowledge.prices.offered_instances(service.id)
-        primary[service.id] = size_service(
-            service, values, knowledge.sizing, knowledge.hardware, knowledge.scoring, offered=offered
-        )
-        component[service.id] = size_service(
-            service, values, knowledge.sizing, knowledge.hardware, knowledge.scoring, role="component", offered=offered
-        )
+        primary[service.id] = size_service(service, values, knowledge.sizing, knowledge.hardware, knowledge.scoring, offered=offered)
+        component[service.id] = size_service(service, values, knowledge.sizing, knowledge.hardware, knowledge.scoring, role="component", offered=offered)
     return Sizings(
         primary=primary,
         component=component,
@@ -176,20 +172,22 @@ def size_everything(services: list[ServiceEntry], values: dict[str, Any], knowle
     )
 
 
-def find_candidates(
-    rules: list[Rule], resolved: ResolvedRequirements, knowledge: KnowledgeBundle, sizings: Sizings
-) -> Candidates:
+def find_candidates(rules: list[Rule], resolved: ResolvedRequirements, knowledge: KnowledgeBundle, sizings: Sizings) -> Candidates:
     """Filter and score primaries (all rules + shape) and components (all_components rules only)."""
     values = resolved.values
     weights = resolved.dimension_weights
     primaries, filtered_out = filter_services(
-        knowledge.services, rules, values, knowledge.regions, knowledge.rules, check_shape=True,
-        org_support=knowledge.org_support, scoring=knowledge.scoring,
+        knowledge.services,
+        rules,
+        values,
+        knowledge.regions,
+        knowledge.rules,
+        check_shape=True,
+        engine_catalog=knowledge.engine_catalog,
+        scoring=knowledge.scoring,
     )
     primaries, over_budget, pricing_notes = apply_budget_filter(primaries, values, knowledge)
-    components, _ = filter_services(
-        knowledge.services, rules_for_scope(rules, False), values, knowledge.regions, knowledge.rules, check_shape=False
-    )
+    components, _ = filter_services(knowledge.services, rules_for_scope(rules, False), values, knowledge.regions, knowledge.rules, check_shape=False)
     return Candidates(
         primaries=primaries,
         primary_scores=score_all(primaries, sizings.primary, sizings.primary_usd, values, weights, rules, knowledge.scoring),
@@ -214,8 +212,13 @@ def build_all_combinations(
     for primary in sorted(candidates.primaries, key=primary_order)[: config.primaries_considered]:
         combinations.append(
             build_combination(
-                primary, candidates.primary_scores[primary.id], needs,
-                candidates.components, candidates.component_scores, values, config,
+                primary,
+                candidates.primary_scores[primary.id],
+                needs,
+                candidates.components,
+                candidates.component_scores,
+                values,
+                config,
             )
         )
     return combinations

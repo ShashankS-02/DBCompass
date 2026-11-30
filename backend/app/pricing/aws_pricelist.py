@@ -93,9 +93,7 @@ class ReservedCollector:
     def add(self, row: dict[str, str], service_id: str, component_id: str, spec: PriceComponentSpec, dims: dict[str, str]) -> None:
         """Remember one reserved row."""
         key = (service_id, component_id, row["SKU"], row["OfferTermCode"])
-        group = self.groups.setdefault(
-            key, {"spec": spec, "dims": dims, "row": row, "hourly": 0.0, "upfront": 0.0}
-        )
+        group = self.groups.setdefault(key, {"spec": spec, "dims": dims, "row": row, "hourly": 0.0, "upfront": 0.0})
         if row["Unit"] == "Quantity":
             group["upfront"] += float(row["PricePerUnit"])
         else:
@@ -113,8 +111,16 @@ class ReservedCollector:
                 continue
             effective = group["hourly"] + group["upfront"] / (LEASE_TERMS[lease] * HOURS_PER_YEAR)
             point = PricePoint(
-                service_id=service_id, component_id=component_id, kind=group["spec"].kind, basis=group["spec"].basis,
-                region=region, term=lease, dims=group["dims"], usd=round(effective, 12), unit="Hrs", sku=sku,
+                service_id=service_id,
+                component_id=component_id,
+                kind=group["spec"].kind,
+                basis=group["spec"].basis,
+                region=region,
+                term=lease,
+                dims=group["dims"],
+                usd=round(effective, 12),
+                unit="Hrs",
+                sku=sku,
                 description=f"{lease} {option} reserved, effective hourly",
             )
             key = (service_id, component_id, sku, lease)

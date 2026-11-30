@@ -6,7 +6,7 @@ grounding.check_text; a failing draft is retried once with the problems listed, 
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from pydantic import ValidationError
 
@@ -138,12 +138,20 @@ def explain(result: AssessmentResult, vocabulary: Vocabulary, config: ExplainerC
         paragraphs, notes = llm_paragraphs(client, config, fact_sheet, vocabulary)
         if paragraphs is not None:
             return Explanation(
-                assessment_id=result.id, paragraphs=paragraphs, source="llm", model=getattr(client, "deployment", None),
-                prompt_version=config.prompt_version, generated_at=datetime.now(timezone.utc),
+                assessment_id=result.id,
+                paragraphs=paragraphs,
+                source="llm",
+                model=getattr(client, "deployment", None),
+                prompt_version=config.prompt_version,
+                generated_at=datetime.now(UTC),
             )
     elif client is None:
-        notes = ["Azure OpenAI is not configured, so this explanation is built from the rule trace."]
+        notes = ["An LLM is not configured, so this explanation is built directly from the rule trace."]
     return Explanation(
-        assessment_id=result.id, paragraphs=rules_explanation(result, vocabulary), source="rules",
-        prompt_version=config.prompt_version, generated_at=datetime.now(timezone.utc), notes=notes,
+        assessment_id=result.id,
+        paragraphs=rules_explanation(result, vocabulary),
+        source="rules",
+        prompt_version=config.prompt_version,
+        generated_at=datetime.now(UTC),
+        notes=notes,
     )

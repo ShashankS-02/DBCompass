@@ -1,4 +1,4 @@
-"""Fill unknown inputs and compute derived fields (docs/02, OPEN_QUESTIONS #7 and #12).
+"""Fill unknown inputs and compute derived fields (docs/02).
 
 Order: answers → tier defaults → app-type defaults → derived fields. Every filled value is
 recorded as an AssumedField so the result can show what was assumed.
@@ -28,17 +28,13 @@ def preview_tier_defaults(catalog: QuestionCatalog, answers: dict[str, Any]) -> 
     tier, tier_assumed = resolve_tier(catalog, answers)
     assumed_fields: list[AssumedField] = []
     if tier_assumed:
-        assumed_fields.append(
-            AssumedField(field_id=TIER_FIELD_ID, value=tier, reason="Criticality not given; using the default tier")
-        )
+        assumed_fields.append(AssumedField(field_id=TIER_FIELD_ID, value=tier, reason="Criticality not given; using the default tier"))
     for field_id, question in catalog.questions_by_id().items():
         if field_id in answers or not question.tier_defaults:
             continue
         if tier not in question.tier_defaults:
             continue
-        assumed_fields.append(
-            AssumedField(field_id=field_id, value=question.tier_defaults[tier], reason=f"Default for {tier}")
-        )
+        assumed_fields.append(AssumedField(field_id=field_id, value=question.tier_defaults[tier], reason=f"Default for {tier}"))
     return assumed_fields
 
 
@@ -48,9 +44,7 @@ def app_type_defaults(sizing: SizingConstants, values: dict[str, Any]) -> list[A
     app_type = values.get(APP_TYPE_FIELD_ID)
     if app_type is None:
         app_type = sizing.default_app_type
-        assumed_fields.append(
-            AssumedField(field_id=APP_TYPE_FIELD_ID, value=app_type, reason="Application type not given; using the default")
-        )
+        assumed_fields.append(AssumedField(field_id=APP_TYPE_FIELD_ID, value=app_type, reason="Application type not given; using the default"))
     for field_id, default_value in sizing.app_type_defaults.get(app_type, {}).items():
         if field_id not in values:
             assumed_fields.append(AssumedField(field_id=field_id, value=default_value, reason=f"Typical for {app_type}"))
@@ -148,9 +142,7 @@ def derive_fields(values: dict[str, Any], sizing: SizingConstants) -> None:
         values["eco.licenses"] = licences
 
 
-def resolve_requirements(
-    catalog: QuestionCatalog, sizing: SizingConstants, requirements: RequirementsInput
-) -> ResolvedRequirements:
+def resolve_requirements(catalog: QuestionCatalog, sizing: SizingConstants, requirements: RequirementsInput) -> ResolvedRequirements:
     """Answers + defaults + derived fields. `requirements` must already be normalised."""
     values: dict[str, Any] = dict(requirements.answers)
     assumed_fields = preview_defaults(catalog, values)
@@ -161,9 +153,5 @@ def resolve_requirements(
         values[assumed.field_id] = assumed.value
     derive_fields(values, sizing)
 
-    weights = compute_dimension_weights(
-        requirements.priorities, catalog.priority_sliders, catalog.fixed_dimension_weights
-    )
-    return ResolvedRequirements(
-        values=values, assumed_fields=assumed_fields + type_defaults, dimension_weights=weights
-    )
+    weights = compute_dimension_weights(requirements.priorities, catalog.priority_sliders, catalog.fixed_dimension_weights)
+    return ResolvedRequirements(values=values, assumed_fields=assumed_fields + type_defaults, dimension_weights=weights)

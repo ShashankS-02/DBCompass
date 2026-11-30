@@ -40,6 +40,7 @@ class StrategyInputs:
     migration: MigrationKnowledge
     refactor_person_days: EffortRange | None
     start_date: date
+    deadline: date
     duration_for: Callable[[StrategyId, ServiceEntry, str, EffortRange], float]  # weeks, from the runbook
 
 
@@ -101,13 +102,22 @@ def option_for(strategy: StrategyId, service: ServiceEntry, engine: str, inputs:
     if not estimate.complete:
         notes.append("Monthly cost is incomplete (some parts are not priced).")
     return StrategyOption(
-        strategy=strategy, label=inputs.migration.strategies[strategy].label,
-        target_service_id=service.id, target_name=service_display_name(service, engine, inputs.knowledge), csp=service.csp, engine=engine,
-        monthly_usd=estimate.monthly_usd, licence_monthly_usd=round(licence_monthly, 2), cost_complete=estimate.complete,
+        strategy=strategy,
+        label=inputs.migration.strategies[strategy].label,
+        target_service_id=service.id,
+        target_name=service_display_name(service, engine, inputs.knowledge),
+        csp=service.csp,
+        engine=engine,
+        monthly_usd=estimate.monthly_usd,
+        licence_monthly_usd=round(licence_monthly, 2),
+        cost_complete=estimate.complete,
         effort_person_days=effort,
         total_cost_usd=round(estimate.monthly_usd * settings.months_compared, 2),
-        duration_weeks=weeks, finish_date=finish, fits_deadline=finish <= settings.migration_deadline,
-        risk_level=risk_level(strategy, inputs.values), notes=notes,
+        duration_weeks=weeks,
+        finish_date=finish,
+        fits_deadline=finish <= inputs.deadline,
+        risk_level=risk_level(strategy, inputs.values),
+        notes=notes,
     )
 
 
@@ -147,25 +157,34 @@ def two_step_advice(options: list[StrategyOption], chosen: StrategyOption | None
     saving = chosen.total_cost_usd - cheapest.total_cost_usd
     return (
         f"{chosen.label} to {chosen.target_name} to meet the {deadline:%d %b %Y} deadline, then refactor to "
-        f"{cheapest.target_name} after the exit (about ${saving:,.0f} cheaper over the compared period once done)."
+        f"{cheapest.target_name} afterwards (about ${saving:,.0f} cheaper over the compared period once done)."
     )
 
 
-def considered_strategies(values: dict[str, Any], migration: MigrationKnowledge) -> list[ConsideredStrategy]:
+def considered_strategies(values: dict[str, Any], migration: MigrationKnowledge, deadline: date) -> list[ConsideredStrategy]:
     """Retire, Retain, Relocate and Repurchase: listed with whether they apply, not priced."""
-    deadline = migration.settings.migration_deadline
     on_prem = values.get("mig.source_platform") in (None, "on_prem")
     short_life = values.get("app.lifecycle") == "lt_1y"
     info = migration.strategies
     return [
-        ConsideredStrategy(strategy="retire", label=info["retire"].label, applies=short_life,
-                           reason="Expected lifespan under a year: consider retiring instead of migrating." if short_life
-                           else "The application is expected to stay in use."),
-        ConsideredStrategy(strategy="retain", label=info["retain"].label, applies=not on_prem,
-                           reason=f"Conflicts with the on-prem exit by {deadline:%d %b %Y}." if on_prem
-                           else "Already in a cloud; staying put is an option if the move has no benefit."),
-        ConsideredStrategy(strategy="relocate", label=info["relocate"].label, applies=False,
-                           reason="Only for VMware estates moved as-is; not assessed per database."),
-        ConsideredStrategy(strategy="repurchase", label=info["repurchase"].label, applies=False,
-                           reason="Needs a SaaS product decision; not assessed by DBCompass."),
+        ConsideredStrategy(
+            strategy="retire",
+            label=info["retire"].label,
+            applies=short_life,
+            reason="Expected lifespan under a year: consider retiring instead of migrating." if short_life else "The application is expected to stay in use.",
+        ),
+        ConsideredStrategy(
+            strategy="retain",
+            label=info["retain"].label,
+            applies=not on_prem,
+            reason=f"Keeps the on-prem estate past the {deadline:%d %b %Y} target; fine if the move has no deadline."
+            if on_prem
+            else "Already in a cloud; staying put is an option if the move has no benefit.",
+        ),
+        ConsideredStrategy(
+            strategy="relocate", label=info["relocate"].label, applies=False, reason="Only for VMware estates moved as-is; not assessed per database."
+        ),
+        ConsideredStrategy(
+            strategy="repurchase", label=info["repurchase"].label, applies=False, reason="Needs a SaaS product decision; not assessed by DBCompass."
+        ),
     ]

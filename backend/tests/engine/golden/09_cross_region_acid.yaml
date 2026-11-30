@@ -3,7 +3,7 @@ status: draft
 # Since M9 the catalog only holds engines the organisation supports. None of them offers
 # cross-region ACID (Spanner, Aurora DSQL and Cosmos DB for PostgreSQL were removed), so the
 # honest answer is "no managed option": the trace must say why every candidate was ruled out
-# (docs/OPEN_QUESTIONS.md #61).
+#.
 input:
   answers:
     app.tier: tier_0

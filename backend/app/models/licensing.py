@@ -54,7 +54,7 @@ class LicensingConfig(StrictModel):
     version: int
     last_verified: date
     amortise_perpetual_months: int = Field(ge=1)
-    org_discount_fraction: dict[Vendor, float]
+    contract_discount_fraction: dict[Vendor, float]
     cloud_vcpus_per_processor: dict[Csp, int]
     cloud_counting_source_url: str
     cloud_counting_verified: bool
@@ -70,7 +70,7 @@ class LicensingConfig(StrictModel):
             for engine, product_id in service.by_engine.items():
                 if product_id not in self.products:
                     raise ValueError(f"{service_id}: engine {engine} uses unknown product '{product_id}'")
-        for vendor, fraction in self.org_discount_fraction.items():
+        for vendor, fraction in self.contract_discount_fraction.items():
             if not 0 <= fraction < 1:
-                raise ValueError(f"org_discount_fraction.{vendor} must be between 0 and 1")
+                raise ValueError(f"contract_discount_fraction.{vendor} must be between 0 and 1")
         return self

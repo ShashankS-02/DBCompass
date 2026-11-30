@@ -19,7 +19,7 @@ cosmos_ru_per_read: 1       # 1 KB point read
 cosmos_ru_per_write: 5      # 1 KB write with default indexing
 budget_margin: 1.5          # doc 05: drop options whose Budget tier exceeds cap × margin
 
-# Extra bill components (M9, docs/05 "What the estimate covers"). Assumptions the DBA team can tune:
+# Extra bill components (M9, docs/05 "What the estimate covers"). Assumptions you can tune:
 backup_daily_change_fraction: 0.02   # 2% of the data changes a day -> backup growth per retained day
 io_per_transaction: 3                # storage I/O requests per transaction (Aurora Standard I/O billing)
 audit_kb_per_transaction: 0.5        # audit record size per transaction (database auditing to the CSP log service)
@@ -85,7 +85,7 @@ shared_components:
         source: Log Analytics
         equals: {productName: Log Analytics, meterName: Analytics Logs Data Ingestion}
   gcp:
-    # Not yet in the GCP snapshot: the catalog needs credentials (OPEN_QUESTIONS #62). Descriptions
+    # Not yet in the GCP snapshot: the catalog needs credentials. Descriptions
     # follow the Cloud Billing catalog naming and are verified when the snapshot is rebuilt.
     egress:
       kind: egress

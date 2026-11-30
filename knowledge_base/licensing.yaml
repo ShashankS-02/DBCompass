@@ -1,18 +1,18 @@
 # Database licence costs (M6). Added to the Budget / Balanced / Performance estimates of services
 # whose CSP price does NOT include the database licence (BYOL services and self-managed VMs).
 #
-# Prices are vendor LIST prices in USD. Real contracts are negotiated: set org_discount_fraction
-# once the licence team confirms the discount. Entries with verified: false were taken from widely
+# Prices are vendor LIST prices in USD. Real contracts are negotiated: set contract_discount_fraction
+# to your negotiated discount (0.0 = list price). Entries with verified: false were taken from widely
 # published copies of the vendor price list. Oracle figures were checked on 2026-11-09 against the
 # Oracle Technology Global Price List (15 Sep 2026) and the cloud licensing policy (4 Sep 2026).
 version: 1
 last_verified: 2026-11-09
 
-# Perpetual licences are spread over this many months in the monthly estimate (3-year view, doc 01).
+# Perpetual licences are spread over this many months in the monthly estimate (3-year view).
 amortise_perpetual_months: 36
 
 # Fraction taken off list price for licence AND support (0.0 = list price).
-org_discount_fraction:
+contract_discount_fraction:
   oracle: 0.0
   microsoft: 0.0
 
@@ -25,7 +25,7 @@ cloud_vcpus_per_processor:
 cloud_counting_source_url: https://www.oracle.com/assets/cloud-licensing-070579.pdf
 cloud_counting_verified: true   # policy dated 2026-09-04
 
-# eco.licenses option that means the organisation already owns licences for this vendor.
+# eco.licenses option that means you already own licences for this vendor.
 owned_licence_options:
   oracle: oracle_byol
   microsoft: sql_server_hybrid_benefit
@@ -47,7 +47,7 @@ products:
     licence_usd: 17500
     annual_support_fraction: 0.22  # $3,850 per Processor per year
     # Cloud policy: SE2 counts sockets, not processors: up to 4 vCPUs = 1 socket, then one per
-    # 4 vCPUs (rounded up). Not modelled yet because Oracle is priced as EE (OPEN_QUESTIONS #45).
+    # 4 vCPUs (rounded up). Not modelled yet because Oracle is priced as EE.
     max_vcpus_per_instance: 8      # SE2 limit in Authorized Cloud Environments (policy 2026-09-04)
     source_url: https://www.oracle.com/assets/technology-price-list-070617.pdf
     last_verified: 2026-11-09
@@ -61,7 +61,7 @@ products:
     min_cores_per_instance: 4
     source_url: https://www.microsoft.com/en-us/sql-server/sql-server-2022-pricing
     last_verified: 2026-11-09
-    verified: true                 # price verified; the 4-core minimum is from the licensing guide (OPEN_QUESTIONS #44)
+    verified: true                 # price verified; the 4-core minimum is from the licensing guide
   sql_server_standard:
     label: SQL Server 2022 Standard (subscription)
     vendor: microsoft
@@ -93,5 +93,5 @@ services:
     by_engine: {oracle: oracle_ee}
     count_all_nodes: true
 
-# Engines that need a commercial licence wherever they run (used by the justification gate).
+# Engines that need a commercial licence wherever they run (used for licence pricing and warnings).
 commercial_engines: [oracle, sql_server, db2]

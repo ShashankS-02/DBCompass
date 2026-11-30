@@ -31,7 +31,7 @@ def matching_row(knowledge: MigrationKnowledge, source_engine: str | None, targe
 def tool_ref(tool_id: str, csp: Csp, knowledge: MigrationKnowledge) -> ToolRef:
     """Resolve a tool id (or 'csp:<kind>') to its name and documentation link."""
     if tool_id.startswith(CSP_TOOL_PREFIX):
-        tool_id = getattr(knowledge.csp_tools[csp], tool_id[len(CSP_TOOL_PREFIX):])
+        tool_id = getattr(knowledge.csp_tools[csp], tool_id[len(CSP_TOOL_PREFIX) :])
     tool = knowledge.tools[tool_id]
     return ToolRef(id=tool_id, name=tool.name, url=tool.url, review=tool.review)
 

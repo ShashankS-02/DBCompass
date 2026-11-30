@@ -16,12 +16,19 @@ from app.knowledge.loader import get_knowledge
 from app.models.requirements import RequirementsInput
 
 VENDOR_ORACLE = {
-    "app.origin": "vendor", "app.vendor_name": "Precisely",
+    "app.origin": "vendor",
+    "app.vendor_name": "Precisely",
     "app.vendor_certified_db": {"engine": "oracle", "version": None},
     "app.requested_engine": {"engine": "oracle", "version": None},
-    "pref.licence_status": "owned", "app.tier": "tier_1", "app.type": "web_api",
-    "vol.current_gb": 2000, "wl.peak_tps": 500, "geo.user_regions": ["us", "india"],
-    "sec.personal_data": "employees", "app.env": ["prod", "dev"], "sec.network": "private_vpn",
+    "pref.licence_status": "owned",
+    "app.tier": "tier_1",
+    "app.type": "web_api",
+    "vol.current_gb": 2000,
+    "wl.peak_tps": 500,
+    "geo.user_regions": ["us", "india"],
+    "sec.personal_data": "employees",
+    "app.env": ["prod", "dev"],
+    "sec.network": "private_vpn",
 }
 
 
@@ -80,8 +87,15 @@ def test_relational_shape_with_certified_oracle_has_no_notice(knowledge) -> None
 def test_staying_on_oracle_baseline_runs_oracle_whatever_the_shape(knowledge) -> None:
     from app.engine.baseline import baseline_for_csp
 
-    values = {"app.tier": "tier_1", "vol.current_gb": 800, "data.shape": ["document"], "wl.peak_tps": 1500,
-              "geo.user_regions": ["india"], "mig.source_engine_family": "oracle", "eco.licenses": ["oracle_byol"]}
+    values = {
+        "app.tier": "tier_1",
+        "vol.current_gb": 800,
+        "data.shape": ["document"],
+        "wl.peak_tps": 1500,
+        "geo.user_regions": ["india"],
+        "mig.source_engine_family": "oracle",
+        "eco.licenses": ["oracle_byol"],
+    }
     baseline = baseline_for_csp("oracle", "azure", values, knowledge)
     assert baseline is not None and baseline.engine == "oracle"
     assert baseline.service_name.startswith("Oracle on ")

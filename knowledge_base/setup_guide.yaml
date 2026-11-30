@@ -14,7 +14,7 @@ source_url: https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome
 csp_terms:
   aws:
     cloud: AWS
-    workspace: an AWS account in the org landing zone
+    workspace: an AWS account with your standard network and security baseline
     private_access: private subnets of the application VPC, with security groups that admit only the application tier
     secrets: AWS Secrets Manager
     kms: AWS KMS
@@ -23,7 +23,7 @@ csp_terms:
     identity_auth: IAM database authentication
   azure:
     cloud: Azure
-    workspace: an Azure subscription in the org landing zone
+    workspace: an Azure subscription with your standard network and security baseline
     private_access: a Private Endpoint (or VNet integration) in the application's virtual network, with public access disabled
     secrets: Azure Key Vault
     kms: Azure Key Vault keys
@@ -32,7 +32,7 @@ csp_terms:
     identity_auth: Microsoft Entra ID authentication
   gcp:
     cloud: Google Cloud
-    workspace: a Google Cloud project in the org landing zone
+    workspace: a Google Cloud project with your standard network and security baseline
     private_access: private IP or Private Service Connect in the application's VPC, with no public IP
     secrets: Google Secret Manager
     kms: Cloud KMS
@@ -52,7 +52,7 @@ engine_terms:
     ha_tool: InnoDB Cluster (Group Replication)
     backup_tool: Percona XtraBackup or MySQL Enterprise Backup
     migrations_tool: Flyway or Liquibase
-    vector_step: "This engine is not set up as a vector store in the DBCompass catalog. Confirm vector support with the DBA team, or add a dedicated vector search service."
+    vector_step: "This engine is not set up as a vector store in the DBCompass catalog. Confirm vector support for your version, or add a dedicated vector search service."
   oracle:
     pooler: Oracle Universal Connection Pool (UCP) in the application, or Database Resident Connection Pooling (DRCP)
     ha_tool: Data Guard with Fast-Start Failover
@@ -64,13 +64,13 @@ engine_terms:
     ha_tool: Always On availability groups
     backup_tool: native SQL Server backups to object storage
     migrations_tool: Flyway, Liquibase or EF Core migrations
-    vector_step: "This engine is not set up as a vector store in the DBCompass catalog. Confirm vector support with the DBA team, or add a dedicated vector search service."
+    vector_step: "This engine is not set up as a vector store in the DBCompass catalog. Confirm vector support for your version, or add a dedicated vector search service."
   db2:
     pooler: the driver's connection pool
     ha_tool: Db2 HADR
     backup_tool: native Db2 backups to object storage
     migrations_tool: Liquibase or Flyway
-    vector_step: "This engine is not set up as a vector store in the DBCompass catalog. Confirm vector support with the DBA team, or add a dedicated vector search service."
+    vector_step: "This engine is not set up as a vector store in the DBCompass catalog. Confirm vector support for your version, or add a dedicated vector search service."
   mongodb:
     pooler: the driver's built-in pool (set maxPoolSize to match the application's concurrency)
     ha_tool: a three-member replica set across zones
@@ -82,7 +82,7 @@ engine_terms:
     ha_tool: racks spread across zones with replication factor 3
     backup_tool: nodetool snapshots copied to object storage
     migrations_tool: versioned CQL scripts (for example cassandra-migrate)
-    vector_step: "This engine is not set up as a vector store in the DBCompass catalog. Confirm vector support with the DBA team, or add a dedicated vector search service."
+    vector_step: "This engine is not set up as a vector store in the DBCompass catalog. Confirm vector support for your version, or add a dedicated vector search service."
 
 service_terms:
   aws.rds_postgresql: {pooler: Amazon RDS Proxy}
@@ -128,7 +128,7 @@ phases:
         deployments: [managed, serverless]
       - text: "Turn on automated backups and point-in-time restore with a retention period that meets your recovery point target."
         deployments: [managed, serverless]
-      - text: "Launch virtual machines of type {instance} from the org's hardened image, with {storage} disks, spread across availability zones."
+      - text: "Launch virtual machines of type {instance} from a hardened base image, with {storage} disks, spread across availability zones."
         deployments: [iaas]
       - text: "Install {engine_label}, apply the latest patch set, and register the licences under the vendor's cloud licensing rules."
         deployments: [iaas]

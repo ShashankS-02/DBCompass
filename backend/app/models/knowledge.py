@@ -30,7 +30,7 @@ Level = Literal["low", "medium", "high"]
 FullTextSupport = Literal["none", "basic", "advanced"]
 StoredProcedures = Literal["none", "plpgsql", "plsql", "tsql", "sql_pl", "mysql", "javascript", "other"]
 Lifecycle = Literal["active", "not_for_new_projects", "retiring"]
-# Services kept only for a special need (M9). They are never the primary store unless org_support.yaml
+# Services kept only for a special need (M9). They are never the primary store unless engines.yaml
 # says the application's answers justify it; otherwise they appear as add-on components of a combination.
 SpecialCase = Literal["caching", "vector_search", "analytics"]
 ReviewStatus = Literal["draft", "verified"]
@@ -348,7 +348,7 @@ class ComputeConstants(StrictModel):
 
 
 class SizingConstants(StrictModel):
-    """Contents of knowledge_base/sizing.yaml (doc 02 derivation constants, OPEN_QUESTIONS #7)."""
+    """Contents of knowledge_base/sizing.yaml (doc 02 derivation constants)."""
 
     version: int
     last_verified: date

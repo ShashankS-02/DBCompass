@@ -2,12 +2,12 @@
 
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.auth.entra import get_current_user
+from app.auth.workspace import get_current_user
 from app.db.assessments import list_assessments, load_assessment, save_assessment
 from app.db.session import get_db_session
 from app.engine.assess import RequirementsInvalid, run_assessment
@@ -49,13 +49,11 @@ def create_assessment(
     try:
         outcome = run_assessment(requirements, knowledge)
     except RequirementsInvalid as error:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=error.report.model_dump(mode="json")
-        ) from error
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=error.report.model_dump(mode="json")) from error
 
     result = AssessmentResult(
         id=str(uuid.uuid4()),
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         created_by=current_user.user_id,
         input=requirements,
         **outcome.model_dump(),
@@ -81,7 +79,7 @@ def get_assessment(
     session: Session = Depends(get_db_session),
     current_user: CurrentUser = Depends(get_current_user),
 ) -> AssessmentResult:
-    """One stored assessment. 404 when missing or owned by someone else (unless dba_admin)."""
+    """One stored assessment, shared by link. 404 when missing."""
     result = load_assessment(session, assessment_id, current_user)
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assessment not found")
@@ -103,6 +101,4 @@ def what_if(
     try:
         return run_whatif(base, request, knowledge, vocabulary_from(knowledge))
     except RequirementsInvalid as error:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=error.report.model_dump(mode="json")
-        ) from error
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=error.report.model_dump(mode="json")) from error

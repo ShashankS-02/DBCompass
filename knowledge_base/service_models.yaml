@@ -13,7 +13,7 @@ deployments:
     title: Managed database service
     summary: >-
       The cloud provider runs the database software for you on servers it operates. Your team
-      chooses the size and settings and owns the data, schema and access; nobody in the org logs
+      chooses the size and settings and owns the data, schema and access; nobody on your team logs
       in to an operating system.
     provider_handles:
       - Hardware, operating system and database installation
@@ -44,7 +44,7 @@ deployments:
   iaas:
     title: Self-managed database on virtual machines
     summary: >-
-      The cloud provides virtual machines and disks only. Your DBA team installs and runs the
+      The cloud provides virtual machines and disks only. Your team installs and runs the
       database exactly as it would on-prem: full control and any engine version or option, but
       every operational task stays with the team. Licensed engines (Oracle, SQL Server, Db2) need
       your own licences.

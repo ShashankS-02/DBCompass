@@ -7,8 +7,12 @@ from app.knowledge.loader import get_knowledge
 from app.models.requirements import RequirementsInput
 
 ORACLE_APP = {
-    "app.tier": "tier_1", "data.shape": ["relational"], "vol.current_gb": 500, "wl.peak_tps": 800,
-    "geo.user_regions": ["india"], "app.requested_engine": {"engine": "oracle", "version": None},
+    "app.tier": "tier_1",
+    "data.shape": ["relational"],
+    "vol.current_gb": 500,
+    "wl.peak_tps": 800,
+    "geo.user_regions": ["india"],
+    "app.requested_engine": {"engine": "oracle", "version": None},
     "pref.licence_status": "owned",
 }
 

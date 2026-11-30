@@ -1,4 +1,4 @@
-"""Guided intake models (M8/M9): org support list, special-case services, per-engine feature checklist and readiness."""
+"""Guided intake models (M8/M9): engine catalog, special-case services, per-engine feature checklist and readiness."""
 
 from datetime import date
 from typing import Literal
@@ -12,9 +12,9 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-# ---------- knowledge_base/org_support.yaml ----------
+# ---------- knowledge_base/engines.yaml ----------
 
-SupportStatus = Literal["strategic", "supported", "sunset"]
+SupportStatus = Literal["mainstream", "supported", "legacy"]
 
 
 class SupportedEngine(StrictModel):
@@ -31,8 +31,8 @@ class SpecialCaseRule(StrictModel):
     primary_when: list[Condition] = []
 
 
-class OrgSupportConfig(StrictModel):
-    """Which engines the database team supports, and which special-purpose services the catalog keeps."""
+class EngineCatalogConfig(StrictModel):
+    """Which engines DBCompass recommends as targets, and which special-purpose services the catalog keeps."""
 
     version: int
     last_verified: date
@@ -48,8 +48,8 @@ class OrgSupportConfig(StrictModel):
         return entry.status
 
     def is_target_supported(self, engine: str) -> bool:
-        """True when the team supports the engine as a target (strategic or supported)."""
-        return self.status_of(engine) in ("strategic", "supported")
+        """True when the engine is offered as a target (mainstream or supported)."""
+        return self.status_of(engine) in ("mainstream", "supported")
 
 
 # ---------- knowledge_base/engine_features.yaml ----------
@@ -105,6 +105,6 @@ class Readiness(BaseModel):
 class IntakeConfig(BaseModel):
     """Response of GET /api/intake: what the guided intake needs beyond the question catalog."""
 
-    org_support: OrgSupportConfig
+    engine_catalog: EngineCatalogConfig
     engine_features: EngineFeaturesConfig
     commercial_engines: list[str]

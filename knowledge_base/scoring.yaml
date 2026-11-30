@@ -1,5 +1,5 @@
 # Scoring tables for engine/scorer.py and engine/combiner.py (docs/05 §2–3).
-# Heuristics for the DBA team to tune, not vendor facts. Every score is 0–100.
+# Heuristics to tune for your own context, not vendor facts. Every score is 0–100.
 version: 1
 last_verified: 2026-11-07
 source: "DBCompass scoring heuristics (docs/05_SCORING_AND_COST.md); pending DBA tuning"
@@ -66,7 +66,7 @@ engine_shapes:
 # Open engines: the last tie-break when choosing which engine a multi-engine service runs.
 open_engines: [postgresql, mysql, mariadb, cassandra, valkey, redis, memcached, influxdb, opensearch]
 
-# Relative cost until real pricing lands in M4 (OPEN_QUESTIONS #21):
+# Relative cost until real pricing lands in M4:
 #   units = sized vCPU × license multiplier × deployment factor × service factor × node count
 cost:
   license_multiplier: {oracle: 3.0, sql_server: 2.0, db2: 2.5}

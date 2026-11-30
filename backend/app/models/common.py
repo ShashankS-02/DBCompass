@@ -14,10 +14,10 @@ class HealthResponse(BaseModel):
 
 
 class CurrentUser(BaseModel):
-    """The authenticated caller, taken from the Entra ID token or the dev bypass."""
+    """The caller: an anonymous browser workspace (see app/auth/workspace.py)."""
 
     user_id: str
     name: str
     email: str | None = None
     roles: list[str] = []
-    auth_mode: Literal["entra", "dev_bypass"]
+    auth_mode: Literal["workspace", "anonymous"]

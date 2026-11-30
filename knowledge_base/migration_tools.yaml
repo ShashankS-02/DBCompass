@@ -1,10 +1,10 @@
 # Migration planner knowledge (doc 07): settings, tools, the tool matrix, methods, phases, risks, rollback.
-# Effort figures are heuristics for planning conversations, not quotes; the DBA team tunes them.
+# Effort figures are heuristics for planning conversations, not quotes; tune them to your own experience.
 version: 1
 last_verified: 2026-11-11
 
 settings:
-  migration_deadline: 2028-12-31      # org programme: all on-prem databases in the cloud by this date
+  default_runway_months: 24           # deadline when the plan request sets no target date
   effective_link_utilisation: 0.7     # doc 07: 70% effective use of the link
   offline_device_threshold_hours: 168 # > 7 days over the network → ship a device and catch up with CDC
   cdc_max_share_of_bandwidth: 0.5     # change rate must stay well below the daily link capacity
@@ -12,8 +12,8 @@ settings:
   downtime_safety_factor: 0.5         # an offline copy must fit in half the allowed downtime
   default_team_size: 3
   working_days_per_week: 5
-  day_rate_usd: 800                   # ASSUMPTION: blended engineer day rate; replace with the org's figure
-  months_compared: 36                 # 3-year view (doc 01)
+  day_rate_usd: 800                   # ASSUMPTION: blended engineer day rate; replace with your own figure
+  months_compared: 36                 # 3-year view
 
 # Person-days of migration work per strategy (low, high), before any code refactoring.
 strategy_effort:
@@ -149,7 +149,7 @@ phases:
     when: [{field: plan.readiness, op: in, value: [needs_sme, needs_partner]}]
     owner_role: Programme manager
     tasks:
-      - "Scope the work (assessment, conversion, cutover support) and the hand-over to the internal team"
+      - "Scope the work (assessment, conversion, cutover support) and the hand-over to your own team"
       - "Select a partner or the CSP migration programme; agree the day rate and the knowledge-transfer plan"
       - "Name the internal owner for decisions and the rollback call"
     go_no_go: ["Partner or SME on-boarded before the plan phase ends", "Knowledge-transfer sessions scheduled"]
@@ -161,13 +161,13 @@ phases:
       - "Confirm strategy, target service and sizing"
       - "Design network path, security, encryption and identity"
       - "Agree rollback criteria and the cutover window with the business"
-    go_no_go: ["Strategy and target signed off", "Rollback triggers agreed", "Justification approved when a licensed engine is kept"]
+    go_no_go: ["Strategy and target signed off", "Rollback triggers agreed", "Licence cost accepted when a licensed engine is kept"]
   - id: build_target
     name: Build target
     base_days: 5
     owner_role: Cloud engineer
     tasks:
-      - "Provision landing zone and private connectivity with Terraform"
+      - "Provision the cloud account, network and private connectivity with Terraform"
       - "Create the target, parameter groups, users / roles and encryption keys"
       - "Store credentials in the CSP secrets manager"
     go_no_go: ["Target reachable privately from source and app", "Backups and monitoring enabled"]
@@ -262,19 +262,19 @@ risks:
     severity: high
     title: Target engine is not the vendor-certified one
     impact: "The vendor may refuse support for the application on this database."
-    mitigation: "Get written confirmation from the vendor, or choose the certified engine and justify it."
+    mitigation: "Get written confirmation from the vendor, or choose the certified engine."
   - id: RISK-SUNSET-SOURCE
-    when: [{field: plan.source_sunset, op: eq, value: true}]
+    when: [{field: plan.source_legacy, op: eq, value: true}]
     severity: low
-    title: Source engine is being retired in the organisation
+    title: Source engine is legacy
     impact: "Skills and support for the source shrink every year; delays raise the risk."
     mitigation: "Schedule this database in an early wave while source expertise is still available."
   - id: RISK-DEADLINE
     when: [{field: plan.fits_deadline, op: eq, value: false}]
     severity: high
     title: Misses the migration deadline
-    impact: "This plan finishes after the organisation's on-prem exit date."
-    mitigation: "Replatform first to meet the date, then refactor after the exit; or add people to the team."
+    impact: "This plan finishes after the target completion date."
+    mitigation: "Replatform first to meet the date, then refactor afterwards; or add people to the team."
   - id: RISK-LARGE-DB
     when: [{field: mig.size_gb, op: gte, value: 10240}]
     severity: medium

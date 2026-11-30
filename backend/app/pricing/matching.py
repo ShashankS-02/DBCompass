@@ -49,9 +49,7 @@ def match_row(row: dict[str, str], matcher: RowMatcher) -> dict[str, str] | None
     return dims
 
 
-def component_specs(
-    config: PricingConfig, source: str, odata: str | None = None
-) -> Iterator[tuple[str, str, PriceComponentSpec]]:
+def component_specs(config: PricingConfig, source: str, odata: str | None = None) -> Iterator[tuple[str, str, PriceComponentSpec]]:
     """(service_id, component_id, spec) for every component whose matcher reads `source` (+ odata)."""
     for service_id, component_id, spec in all_component_specs(config):
         if spec.matcher.source == source and spec.matcher.odata == odata:

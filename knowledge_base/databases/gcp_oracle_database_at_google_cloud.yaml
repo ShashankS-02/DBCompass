@@ -78,4 +78,4 @@ verification:
   notes:
   - Only India and EU regions were checked; US/APAC regions not recorded yet.
   - europe-west12 is Exadata only.
-  - No SLA % on pages read; sla_by_topology left null (OPEN_QUESTIONS).
+  - No SLA % on pages read; sla_by_topology left null; to be confirmed.

@@ -6,9 +6,6 @@ from fastapi.testclient import TestClient
 from app.engine.assess import run_assessment
 from app.engine.costing import BUDGET_FILTER_ID, apply_budget_filter
 from app.knowledge.loader import KnowledgeBundle, get_knowledge
-from app.main import app
-from app.auth.entra import get_current_user
-from app.models.common import CurrentUser
 from app.models.requirements import RequirementsInput
 
 
@@ -61,19 +58,20 @@ def test_budget_filter_drops_priced_and_keeps_unpriced(knowledge: KnowledgeBundl
     assert any("not checked against the budget" in note for note in notes)
 
 
-def test_inr_budget_without_rate_skips_filter(knowledge: KnowledgeBundle) -> None:
-    without_rate = KnowledgeBundle(**{**knowledge.__dict__, "inr_per_usd": None})
-    candidates = services_named(without_rate, ["aws.rds_postgresql"])
-    kept, removed, notes = apply_budget_filter(candidates, {"cost.monthly_cap": {"amount": 1, "currency": "inr"}}, without_rate)
+def test_foreign_budget_without_rates_skips_filter(knowledge: KnowledgeBundle) -> None:
+    without_rates = KnowledgeBundle(**{**knowledge.__dict__, "currencies": None})
+    candidates = services_named(without_rates, ["aws.rds_postgresql"])
+    kept, removed, notes = apply_budget_filter(candidates, {"cost.monthly_cap": {"amount": 1, "currency": "eur"}}, without_rates)
     assert kept == candidates and removed == []
-    assert "INR_PER_USD" in notes[0]
+    assert "no exchange rate" in notes[0]
 
 
-def test_inr_budget_converts_with_rate(knowledge: KnowledgeBundle) -> None:
-    with_rate = KnowledgeBundle(**{**knowledge.__dict__, "inr_per_usd": 80.0})
-    candidates = services_named(with_rate, ["aws.rds_postgresql"])
-    _, removed, _ = apply_budget_filter(candidates, {"cost.monthly_cap": {"amount": 80, "currency": "inr"}}, with_rate)
-    assert removed  # ₹80 = $1, far below any real database
+@pytest.mark.parametrize("currency", ["inr", "eur", "jpy"])
+def test_foreign_budget_converts_with_rate(knowledge: KnowledgeBundle, currency: str) -> None:
+    candidates = services_named(knowledge, ["aws.rds_postgresql"])
+    one_dollar = knowledge.currencies.currencies[currency].per_usd
+    _, removed, _ = apply_budget_filter(candidates, {"cost.monthly_cap": {"amount": one_dollar, "currency": currency}}, knowledge)
+    assert removed  # about $1 a month, far below any real database
 
 
 def test_recommendations_carry_three_priced_tiers(knowledge: KnowledgeBundle) -> None:
@@ -95,11 +93,11 @@ def test_pricing_status_endpoint(client: TestClient) -> None:
     assert body["priced_services"] + body["not_priced_services"] == 40
 
 
-def test_refresh_requires_admin_and_azure(client: TestClient) -> None:
-    app.dependency_overrides[get_current_user] = lambda: CurrentUser(user_id="u", name="U", roles=["user"], auth_mode="entra")
-    assert client.post("/api/pricing/refresh/azure").status_code == 403
-    app.dependency_overrides[get_current_user] = lambda: CurrentUser(user_id="d", name="D", roles=["dba_admin"], auth_mode="entra")
-    assert client.post("/api/pricing/refresh/aws").status_code == 400
+def test_refresh_requires_admin_token_and_azure(client: TestClient, override_settings) -> None:
+    assert client.post("/api/pricing/refresh/azure").status_code == 403  # no token configured
+    override_settings(admin_api_token="s3cret-token")
+    assert client.post("/api/pricing/refresh/azure", headers={"X-Admin-Token": "wrong"}).status_code == 403
+    assert client.post("/api/pricing/refresh/aws", headers={"X-Admin-Token": "s3cret-token"}).status_code == 400
 
 
 def test_deployment_option_services_have_multi_az_prices(knowledge: KnowledgeBundle) -> None:

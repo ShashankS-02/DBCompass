@@ -2,12 +2,12 @@
 
 import logging
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.auth.entra import get_current_user
+from app.auth.workspace import get_current_user
 from app.db.assessments import load_assessment
 from app.db.migration_plans import load_plan, save_plan
 from app.db.session import get_db_session
@@ -49,8 +49,11 @@ def create_plan(
     except PlanInputError as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
     plan = MigrationPlan(
-        id=str(uuid.uuid4()), created_at=datetime.now(timezone.utc), created_by=current_user.user_id,
-        request=request, **outcome.model_dump(),
+        id=str(uuid.uuid4()),
+        created_at=datetime.now(UTC),
+        created_by=current_user.user_id,
+        request=request,
+        **outcome.model_dump(),
     )
     save_plan(session, current_user, plan)
     logger.info("Migration plan %s (%s → %s) created by %s", plan.id, plan.source.engine, plan.target_service_id, current_user.user_id)
@@ -63,7 +66,7 @@ def get_plan(
     session: Session = Depends(get_db_session),
     current_user: CurrentUser = Depends(get_current_user),
 ) -> MigrationPlan:
-    """A stored plan (owner, DBA admins and approvers)."""
+    """A stored plan, shared by link."""
     plan = load_plan(session, plan_id, current_user)
     if plan is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Migration plan not found")

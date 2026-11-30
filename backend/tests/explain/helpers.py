@@ -1,6 +1,6 @@
 """Shared helpers for explainer tests: a real engine result and a scripted fake LLM."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.engine.assess import run_assessment
 from app.explain.facts import Vocabulary, vocabulary_from
@@ -17,8 +17,11 @@ def make_result(answers: dict | None = None) -> AssessmentResult:
     requirements = RequirementsInput(mode="quick", answers=answers or WEB_APP)
     outcome = run_assessment(requirements, get_knowledge())
     return AssessmentResult(
-        id="test-assessment", created_at=datetime(2026, 11, 9, tzinfo=timezone.utc), created_by="dev-user",
-        input=requirements, **outcome.model_dump(),
+        id="test-assessment",
+        created_at=datetime(2026, 11, 9, tzinfo=UTC),
+        created_by="anonymous",
+        input=requirements,
+        **outcome.model_dump(),
     )
 
 

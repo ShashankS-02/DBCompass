@@ -1,7 +1,7 @@
 """Team readiness (M8): can the application team carry out the migration without outside help?
 
 Deterministic and answer-driven. Applies only when there is a source database and the application
-comes from a vendor (internal teams are not asked since M11). A vendor that will support the
+comes from a vendor (in-house teams are not asked since M11). A vendor that will support the
 migration makes the team ready; otherwise the three team.* answers decide.
 """
 

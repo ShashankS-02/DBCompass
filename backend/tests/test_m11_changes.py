@@ -8,17 +8,27 @@ from fastapi.testclient import TestClient
 
 from app.engine.assess import run_assessment
 from app.engine.readiness import assess_readiness
-from app.knowledge.loader import get_engine_features, get_knowledge, get_migration_knowledge, get_org_support
+from app.knowledge.loader import get_engine_catalog, get_engine_features, get_knowledge, get_migration_knowledge
 from app.migration.planner import plan_migration
 from app.models.migration import MigrationPlanRequest
 from app.models.requirements import RequirementsInput
 
 ORACLE_ON_PREM: dict[str, Any] = {
-    "app.name": "Billing", "app.tier": "tier_1", "app.origin": "internal",
-    "mig.source_engine": {"engine": "oracle", "version": "19c"}, "mig.source_platform": "on_prem",
-    "mig.size_gb": 800, "vol.current_gb": 800, "data.shape": ["relational"], "pref.csp": "aws",
-    "geo.app_location": "aws", "geo.user_regions": ["india"], "wl.peak_tps": 1500,
-    "sec.network": "private_only", "app.env": ["prod", "uat"], "eco.licenses": ["oracle_byol"],
+    "app.name": "Billing",
+    "app.tier": "tier_1",
+    "app.origin": "internal",
+    "mig.source_engine": {"engine": "oracle", "version": "19c"},
+    "mig.source_platform": "on_prem",
+    "mig.size_gb": 800,
+    "vol.current_gb": 800,
+    "data.shape": ["relational"],
+    "pref.csp": "aws",
+    "geo.app_location": "aws",
+    "geo.user_regions": ["india"],
+    "wl.peak_tps": 1500,
+    "sec.network": "private_only",
+    "app.env": ["prod", "uat"],
+    "eco.licenses": ["oracle_byol"],
 }
 
 
@@ -61,7 +71,7 @@ def test_price_difference_carries_the_working(knowledge) -> None:
 
 def test_every_supported_engine_has_discovery_queries() -> None:
     features = get_engine_features()
-    for engine in get_org_support().engines:
+    for engine in get_engine_catalog().engines:
         entry = features.engines.get(engine)
         assert entry is not None and entry.discovery, engine
         assert entry.features, engine

@@ -18,8 +18,20 @@ ADD_ON_ROLES = ("cache", "search", "analytics", "vector", "time_series")
 NOT_A_DRIVER_LANGUAGE = ("cobol", "db_code_only", "other")
 # Placeholders filled from the recommendation itself (the rest come from the guide's lookups).
 BUILT_IN_PLACEHOLDERS = (
-    "service", "engine_label", "instance", "storage", "ha", "replicas", "peak_tps", "drivers", "cache_drivers",
-    "cache_service", "search_service", "analytics_service", "vector_service", "time_series_service",
+    "service",
+    "engine_label",
+    "instance",
+    "storage",
+    "ha",
+    "replicas",
+    "peak_tps",
+    "drivers",
+    "cache_drivers",
+    "cache_service",
+    "search_service",
+    "analytics_service",
+    "vector_service",
+    "time_series_service",
 )
 
 

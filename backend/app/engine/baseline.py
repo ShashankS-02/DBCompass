@@ -48,7 +48,9 @@ def same_engine_services(engine: str, csp: str, knowledge: KnowledgeBundle, self
     return found
 
 
-def cheapest_priced(candidates: list[ServiceEntry], values: dict[str, Any], knowledge: KnowledgeBundle) -> tuple[tuple[float, ServiceEntry, CostEstimate] | None, tuple[ServiceEntry, CostEstimate] | None]:
+def cheapest_priced(
+    candidates: list[ServiceEntry], values: dict[str, Any], knowledge: KnowledgeBundle
+) -> tuple[tuple[float, ServiceEntry, CostEstimate] | None, tuple[ServiceEntry, CostEstimate] | None]:
     """(cheapest priced candidate on compute + licence, first unpriced candidate)."""
     best: tuple[float, ServiceEntry, CostEstimate] | None = None
     first_unpriced: tuple[ServiceEntry, CostEstimate] | None = None
@@ -80,15 +82,28 @@ def baseline_for_csp(engine: str, csp: str, values: dict[str, Any], knowledge: K
     if best is not None:
         core, service, estimate = best
         return Baseline(
-            csp=csp, service_id=service.id, service_name=service_display_name(service, engine, knowledge), engine=engine, engine_label=label,
-            core_monthly_usd=core, total_monthly_usd=estimate.monthly_usd, priced=True,
-            core_lines=core_lines(estimate), environment_multiplier=estimate.environment_multiplier,
+            csp=csp,
+            service_id=service.id,
+            service_name=service_display_name(service, engine, knowledge),
+            engine=engine,
+            engine_label=label,
+            core_monthly_usd=core,
+            total_monthly_usd=estimate.monthly_usd,
+            priced=True,
+            core_lines=core_lines(estimate),
+            environment_multiplier=estimate.environment_multiplier,
             note=f"Staying on {label}: {service_display_name(service, engine, knowledge)} at the Balanced tier, same size and HA layout.{fallback_note}",
         )
     service, estimate = first_unpriced  # type: ignore[misc]
     return Baseline(
-        csp=csp, service_id=service.id, service_name=service_display_name(service, engine, knowledge), engine=engine, engine_label=label,
-        core_monthly_usd=None, total_monthly_usd=None, priced=False,
+        csp=csp,
+        service_id=service.id,
+        service_name=service_display_name(service, engine, knowledge),
+        engine=engine,
+        engine_label=label,
+        core_monthly_usd=None,
+        total_monthly_usd=None,
+        priced=False,
         note=f"Staying on {label} would mean {service_display_name(service, engine, knowledge)}, which has no list price ({'; '.join(estimate.missing) or 'not priced'}).",
     )
 
@@ -131,15 +146,26 @@ def versus_baseline(recommendation: Recommendation, baselines: dict[str, Baselin
     if not baseline.priced or recommendation_core is None or baseline.core_monthly_usd is None:
         reason = baseline.note if not baseline.priced else "This option has no complete list price."
         return BaselineDelta(
-            baseline_service_id=baseline.service_id, baseline_service_name=baseline.service_name, engine_label=baseline.engine_label,
-            baseline_core_usd=baseline.core_monthly_usd, recommendation_core_usd=recommendation_core, delta_usd=None,
-            same_service=same_service, message=reason,
+            baseline_service_id=baseline.service_id,
+            baseline_service_name=baseline.service_name,
+            engine_label=baseline.engine_label,
+            baseline_core_usd=baseline.core_monthly_usd,
+            recommendation_core_usd=recommendation_core,
+            delta_usd=None,
+            same_service=same_service,
+            message=reason,
         )
     delta = round(recommendation_core - baseline.core_monthly_usd, 2)
     message = "This is the like-for-like option itself." if same_service else delta_message(delta, baseline)
     return BaselineDelta(
-        baseline_service_id=baseline.service_id, baseline_service_name=baseline.service_name, engine_label=baseline.engine_label,
-        baseline_core_usd=baseline.core_monthly_usd, recommendation_core_usd=recommendation_core, delta_usd=delta,
-        same_service=same_service, message=message,
-        recommendation_core_lines=core_lines(balanced), recommendation_environment_multiplier=balanced.environment_multiplier,
+        baseline_service_id=baseline.service_id,
+        baseline_service_name=baseline.service_name,
+        engine_label=baseline.engine_label,
+        baseline_core_usd=baseline.core_monthly_usd,
+        recommendation_core_usd=recommendation_core,
+        delta_usd=delta,
+        same_service=same_service,
+        message=message,
+        recommendation_core_lines=core_lines(balanced),
+        recommendation_environment_multiplier=balanced.environment_multiplier,
     )

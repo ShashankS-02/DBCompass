@@ -93,9 +93,17 @@ def extract_prices(skus: list[dict], config: PricingConfig, source: str, regions
                 if region in regions:
                     prices.append(
                         PricePoint(
-                            service_id=service_id, component_id=component_id, kind=spec.kind, basis=spec.basis,
-                            region=region, term=term, dims=dims, usd=round(price[0], 12), unit=price[1],
-                            sku=sku.get("skuId", ""), description=row["description"],
+                            service_id=service_id,
+                            component_id=component_id,
+                            kind=spec.kind,
+                            basis=spec.basis,
+                            region=region,
+                            term=term,
+                            dims=dims,
+                            usd=round(price[0], 12),
+                            unit=price[1],
+                            sku=sku.get("skuId", ""),
+                            description=row["description"],
                         )
                     )
     return prices

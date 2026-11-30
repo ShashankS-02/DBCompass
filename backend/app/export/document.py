@@ -1,4 +1,4 @@
-"""Design document outline for an assessment (docs/01 results item 7).
+"""Design document outline for an assessment.
 
 One outline, two renderers (markdown.py, pdf.py), so the Markdown and PDF never drift apart.
 Every value comes from the stored result, its saved explanation and the latest migration plan.
@@ -62,8 +62,12 @@ class Chart:
 Block = Heading | Paragraph | Bullets | Table | Chart
 
 DIMENSION_LABELS = {
-    "performance": "Performance", "cost": "Cost", "reliability": "Reliability",
-    "ops": "Operations", "ecosystem": "Ecosystem", "compliance": "Compliance",
+    "performance": "Performance",
+    "cost": "Cost",
+    "reliability": "Reliability",
+    "ops": "Operations",
+    "ecosystem": "Ecosystem",
+    "compliance": "Compliance",
 }
 
 
@@ -109,10 +113,9 @@ def summary_section(result: AssessmentResult) -> list[Block]:
     top = result.recommendations[0]
     balanced = top.cost_tiers.get("balanced")
     cost_text = f" Balanced tier list price: {price_text(balanced)} a month." if balanced and price_text(balanced) != "not priced" else " Not priced."
-    blocks.append(Paragraph(
-        f"Recommended: {option_title(top)} on {CSP_LABELS[top.csp]}, score {top.total_score:.1f}/100, "
-        f"HA layout {top.ha_topology}.{cost_text}"
-    ))
+    blocks.append(
+        Paragraph(f"Recommended: {option_title(top)} on {CSP_LABELS[top.csp]}, score {top.total_score:.1f}/100, " f"HA layout {top.ha_topology}.{cost_text}")
+    )
     if top.versus_baseline is not None:
         blocks.append(Paragraph(f"Compared with staying on {top.versus_baseline.engine_label}: {top.versus_baseline.message}"))
     if result.readiness is not None:
@@ -120,11 +123,15 @@ def summary_section(result: AssessmentResult) -> list[Block]:
     notes = result.input.answers.get("app.notes")
     if isinstance(notes, str) and notes.strip():
         blocks.append(Paragraph(f"Notes from the team: {notes.strip()}"))
-    blocks.append(Bullets([
-        f"{len(result.recommendations)} options ranked; {len({reason.service_id for reason in result.trace.filtered_out})} services ruled out by hard requirements.",
-        f"{len(result.trace.rules_fired)} rules fired; {len(result.trace.assumed_fields)} answers assumed from defaults.",
-        "The ranking is deterministic: the same answers always give the same result.",
-    ]))
+    blocks.append(
+        Bullets(
+            [
+                f"{len(result.recommendations)} options ranked; {len({reason.service_id for reason in result.trace.filtered_out})} services ruled out by hard requirements.",
+                f"{len(result.trace.rules_fired)} rules fired; {len(result.trace.assumed_fields)} answers assumed from defaults.",
+                "The ranking is deterministic: the same answers always give the same result.",
+            ]
+        )
+    )
     return blocks
 
 
@@ -154,10 +161,15 @@ def cost_blocks(recommendation: Recommendation) -> list[Block]:
         estimate = recommendation.cost_tiers.get(tier_name)
         if estimate is not None:
             licence = licence_monthly(estimate)
-            rows.append([
-                estimate.label, price_text(estimate).replace(" (partial: some parts not priced)", "*"), terms_used(estimate),
-                usd(licence) if licence else "-", priced_label(estimate),
-            ])
+            rows.append(
+                [
+                    estimate.label,
+                    price_text(estimate).replace(" (partial: some parts not priced)", "*"),
+                    terms_used(estimate),
+                    usd(licence) if licence else "-",
+                    priced_label(estimate),
+                ]
+            )
     if not rows:
         return [Paragraph("Monthly cost: not priced.", "muted")]
     blocks: list[Block] = [Table(["Tier", "Monthly (list)", "Terms", "Of which licence", "Fully priced"], rows, numeric_columns=[1, 3])]
@@ -178,10 +190,16 @@ def recommendation_blocks(recommendation: Recommendation, vocabulary: Vocabulary
     for component in recommendation.components:
         engine = vocabulary.engine_labels.get(component.engine, component.engine)
         version = f" {component.engine_version}" if component.engine_version else ""
-        components.append([
-            component.role.replace("_", " "), component.service_name, engine + version,
-            component.instance_class, component.storage_tier, str(component.replicas),
-        ])
+        components.append(
+            [
+                component.role.replace("_", " "),
+                component.service_name,
+                engine + version,
+                component.instance_class,
+                component.storage_tier,
+                str(component.replicas),
+            ]
+        )
     scores = []
     for dimension, score in recommendation.dimension_scores.items():
         scores.append([dimension, f"{score:.0f}"])
@@ -242,11 +260,16 @@ def comparison_charts(result: AssessmentResult) -> list[Block]:
         moving.append(round(versus.recommendation_core_usd or 0.0, 0))
     if names:
         engine = recommendations[0].versus_baseline.engine_label if recommendations[0].versus_baseline else "the current engine"
-        blocks.append(Chart(
-            "bar", f"Servers and licences a month: staying on {engine} vs moving", names,
-            [ChartSeries(f"Staying on {engine}", staying), ChartSeries("Moving to the option", moving)], "USD a month",
-            colours=["#CDA285", "#F96246"],
-        ))
+        blocks.append(
+            Chart(
+                "bar",
+                f"Servers and licences a month: staying on {engine} vs moving",
+                names,
+                [ChartSeries(f"Staying on {engine}", staying), ChartSeries("Moving to the option", moving)],
+                "USD a month",
+                colours=["#CDA285", "#F96246"],
+            )
+        )
     return blocks
 
 
@@ -286,11 +309,16 @@ def migration_section(plan: MigrationPlan) -> list[Block]:
     ]
     strategies = []
     for option in plan.strategies:
-        strategies.append([
-            option.label + (" (recommended)" if option.recommended else ""), option.target_name, usd(option.monthly_usd),
-            usd(option.total_cost_usd), option.finish_date.isoformat(),
-            "yes" if option.fits_deadline else "no",
-        ])
+        strategies.append(
+            [
+                option.label + (" (recommended)" if option.recommended else ""),
+                option.target_name,
+                usd(option.monthly_usd),
+                usd(option.total_cost_usd),
+                option.finish_date.isoformat(),
+                "yes" if option.fits_deadline else "no",
+            ]
+        )
     blocks.append(Table(["Strategy", "Target", "Monthly", "3-year running cost", "Finish", "On time"], strategies, numeric_columns=[2, 3]))
     if plan.two_step:
         blocks.append(Paragraph(f"Two-step option: {plan.two_step}", "callout"))
@@ -320,8 +348,7 @@ def pricing_section(result: AssessmentResult) -> list[Block]:
     for csp, date_text in result.pricing.prices_as_of.items():
         dates.append(f"{CSP_LABELS.get(csp, csp)}: {date_text}")
     items = ["Price snapshots: " + (", ".join(dates) or "-")]
-    if result.pricing.inr_per_usd:
-        items.append(f"INR rate: {result.pricing.inr_per_usd} per USD ({result.pricing.inr_rate_date or 'date not set'})")
+    items.append(f"All prices in USD; display currencies use indicative rates as of {result.pricing.rates_as_of or 'not set'}.")
     items.extend(result.pricing.notes)
     blocks.append(Bullets(items))
     return blocks
@@ -344,8 +371,12 @@ def appendix_section(result: AssessmentResult, vocabulary: Vocabulary) -> list[B
 
 
 def build_document(
-    result: AssessmentResult, vocabulary: Vocabulary, explanation: Explanation, plan: MigrationPlan | None,
-    generated_by: str, generated_at: datetime,
+    result: AssessmentResult,
+    vocabulary: Vocabulary,
+    explanation: Explanation,
+    plan: MigrationPlan | None,
+    generated_by: str,
+    generated_at: datetime,
 ) -> DesignDocument:
     """The full design document outline."""
     blocks: list[Block] = []

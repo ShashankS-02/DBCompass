@@ -1,12 +1,12 @@
 """Parsing the three price-list formats, on small recorded fixtures (no network)."""
 
-import io
 import csv
+import io
 
 import pytest
 
-from app.models.pricing import PricingConfig, RowMatcher
 from app.knowledge.loader import get_pricing_config
+from app.models.pricing import PricingConfig, RowMatcher
 from app.pricing import aws_pricelist, azure_retail, gcp_catalog
 from app.pricing.matching import match_row, normalise_dim
 
@@ -41,9 +41,22 @@ def test_normalise_dim() -> None:
 # ---------- AWS ----------
 
 AWS_FIELDS = [
-    "SKU", "OfferTermCode", "TermType", "PriceDescription", "EndingRange", "Unit", "PricePerUnit",
-    "LeaseContractLength", "PurchaseOption", "OfferingClass", "Product Family", "Instance Type",
-    "Database Engine", "License Model", "Deployment Option", "usageType",
+    "SKU",
+    "OfferTermCode",
+    "TermType",
+    "PriceDescription",
+    "EndingRange",
+    "Unit",
+    "PricePerUnit",
+    "LeaseContractLength",
+    "PurchaseOption",
+    "OfferingClass",
+    "Product Family",
+    "Instance Type",
+    "Database Engine",
+    "License Model",
+    "Deployment Option",
+    "usageType",
 ]
 
 
@@ -59,10 +72,19 @@ def aws_rows(rows: list[dict]) -> list[dict]:
 
 def instance_row(**overrides: str) -> dict:
     row = {
-        "SKU": "SKU1", "OfferTermCode": "T1", "TermType": "OnDemand", "PriceDescription": "on demand",
-        "EndingRange": "Inf", "Unit": "Hrs", "PricePerUnit": "0.5440000000", "Product Family": "Database Instance",
-        "Instance Type": "db.r7g.large", "Database Engine": "PostgreSQL", "License Model": "No license required",
-        "Deployment Option": "Multi-AZ", "usageType": "APS3-Multi-AZUsage:db.r7g.large",
+        "SKU": "SKU1",
+        "OfferTermCode": "T1",
+        "TermType": "OnDemand",
+        "PriceDescription": "on demand",
+        "EndingRange": "Inf",
+        "Unit": "Hrs",
+        "PricePerUnit": "0.5440000000",
+        "Product Family": "Database Instance",
+        "Instance Type": "db.r7g.large",
+        "Database Engine": "PostgreSQL",
+        "License Model": "No license required",
+        "Deployment Option": "Multi-AZ",
+        "usageType": "APS3-Multi-AZUsage:db.r7g.large",
     }
     row.update(overrides)
     return row
@@ -72,8 +94,24 @@ def test_aws_on_demand_and_reserved_effective_hourly(config: PricingConfig) -> N
     rows = aws_rows(
         [
             instance_row(),
-            instance_row(OfferTermCode="R1", TermType="Reserved", Unit="Hrs", PricePerUnit="0.2040", LeaseContractLength="1yr", PurchaseOption="Partial Upfront", OfferingClass="standard"),
-            instance_row(OfferTermCode="R1", TermType="Reserved", Unit="Quantity", PricePerUnit="1787", LeaseContractLength="1yr", PurchaseOption="Partial Upfront", OfferingClass="standard"),
+            instance_row(
+                OfferTermCode="R1",
+                TermType="Reserved",
+                Unit="Hrs",
+                PricePerUnit="0.2040",
+                LeaseContractLength="1yr",
+                PurchaseOption="Partial Upfront",
+                OfferingClass="standard",
+            ),
+            instance_row(
+                OfferTermCode="R1",
+                TermType="Reserved",
+                Unit="Quantity",
+                PricePerUnit="1787",
+                LeaseContractLength="1yr",
+                PurchaseOption="Partial Upfront",
+                OfferingClass="standard",
+            ),
             instance_row(SKU="SKU2", **{"Instance Type": "db.x9.huge"}),  # not a size the KB recommends
         ]
     )
@@ -90,8 +128,14 @@ def test_aws_on_demand_and_reserved_effective_hourly(config: PricingConfig) -> N
 
 
 def test_aws_tiered_rows_keep_the_paid_tier(config: PricingConfig) -> None:
-    storage = {"Product Family": "Database Storage", "Volume Type": "General Purpose-GP3", "Database Engine": "PostgreSQL",
-               "Deployment Option": "Single-AZ", "usageType": "APS3-RDS:GP3-Storage", "Unit": "GB-Mo"}
+    storage = {
+        "Product Family": "Database Storage",
+        "Volume Type": "General Purpose-GP3",
+        "Database Engine": "PostgreSQL",
+        "Deployment Option": "Single-AZ",
+        "usageType": "APS3-RDS:GP3-Storage",
+        "Unit": "GB-Mo",
+    }
     rows = [
         {**storage, "SKU": "S", "TermType": "OnDemand", "EndingRange": "25", "PricePerUnit": "0", "PriceDescription": "free"},
         {**storage, "SKU": "S", "TermType": "OnDemand", "EndingRange": "Inf", "PricePerUnit": "0.285", "PriceDescription": "paid"},
@@ -109,8 +153,13 @@ def test_aws_tiered_rows_keep_the_paid_tier(config: PricingConfig) -> None:
 def azure_item(**overrides) -> dict:
     item = {
         "productName": "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute",
-        "skuName": "vCore", "meterName": "vCore", "unitOfMeasure": "1 Hour", "retailPrice": 0.125,
-        "type": "Consumption", "skuId": "X/1", "armSkuName": "",
+        "skuName": "vCore",
+        "meterName": "vCore",
+        "unitOfMeasure": "1 Hour",
+        "retailPrice": 0.125,
+        "type": "Consumption",
+        "skuId": "X/1",
+        "armSkuName": "",
     }
     item.update(overrides)
     return item

@@ -1,4 +1,4 @@
-"""Engine output models: AssessmentResult, Recommendation, Trace and their parts (docs/03)."""
+"""Engine output models: AssessmentResult, Recommendation, Trace and their parts (docs/11_TECHNICAL_REFERENCE.md)."""
 
 from datetime import datetime
 from typing import Any, Literal
@@ -6,7 +6,6 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 from app.models.intake import Readiness
-
 from app.models.knowledge import ComponentRole, Csp
 from app.models.requirements import AssumedField, RequirementsInput
 
@@ -202,8 +201,8 @@ class PricingSummary(BaseModel):
     """Where the prices came from: snapshot dates per CSP and currency conversion."""
 
     prices_as_of: dict[str, str]
-    inr_per_usd: float | None = None
-    inr_rate_date: str = ""
+    currency_rates: dict[str, float] = {"usd": 1.0}  # units per 1 USD, for display conversion
+    rates_as_of: str = ""
     notes: list[str] = []
 
 

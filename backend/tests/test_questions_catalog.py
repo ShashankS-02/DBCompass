@@ -96,9 +96,7 @@ def test_default_slider_positions_reproduce_doc_05_weights(catalog: QuestionCata
     for slider in catalog.priority_sliders:
         default_positions[slider.id] = slider.default
 
-    weights = compute_dimension_weights(
-        default_positions, catalog.priority_sliders, catalog.fixed_dimension_weights
-    )
+    weights = compute_dimension_weights(default_positions, catalog.priority_sliders, catalog.fixed_dimension_weights)
 
     assert weights == {
         "performance": 0.2333,

@@ -4,6 +4,7 @@ Deterministic: the same request, knowledge base and start date give the same pla
 re-run on the (merged) answers so every strategy is priced and ranked exactly like the Results page.
 """
 
+import calendar
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -85,15 +86,21 @@ def phases_for(strategy: StrategyId, engine: str, effort: EffortRange, context: 
     return phases, method
 
 
-def strategy_inputs(request: MigrationPlanRequest, context: PlanContext, start: date) -> StrategyInputs:
+def strategy_inputs(request: MigrationPlanRequest, context: PlanContext, start: date, deadline: date) -> StrategyInputs:
     """Inputs for pricing strategies; durations come from the same runbook as the chosen plan."""
+
     def duration_for(strategy: StrategyId, service: ServiceEntry, engine: str, effort: EffortRange) -> float:
         phases, _ = phases_for(strategy, engine, effort, context)
         return total_weeks(phases, context.migration)
 
     return StrategyInputs(
-        values=context.values, knowledge=context.knowledge, migration=context.migration,
-        refactor_person_days=request.refactor_person_days, start_date=start, duration_for=duration_for,
+        values=context.values,
+        knowledge=context.knowledge,
+        migration=context.migration,
+        refactor_person_days=request.refactor_person_days,
+        start_date=start,
+        deadline=deadline,
+        duration_for=duration_for,
     )
 
 
@@ -141,8 +148,10 @@ def source_summary(context: PlanContext) -> SourceSummary:
     values = context.values
     engine_version = values.get("mig.source_engine") or values.get("app.existing_db") or {}
     return SourceSummary(
-        platform=values.get("mig.source_platform"), engine=context.source_engine,
-        version=engine_version.get("version"), size_gb=values.get("mig.size_gb") or values.get("vol.current_gb"),
+        platform=values.get("mig.source_platform"),
+        engine=context.source_engine,
+        version=engine_version.get("version"),
+        size_gb=values.get("mig.size_gb") or values.get("vol.current_gb"),
     )
 
 
@@ -158,14 +167,23 @@ def priced_options(request: MigrationPlanRequest, base_answers: dict[str, Any], 
 
 
 def intake_facts(context: PlanContext, chosen: StrategyOption) -> dict[str, Any]:
-    """plan.* facts from the guided intake: readiness, vendor certification and the org's sunset list."""
+    """plan.* facts from the guided intake: readiness, vendor certification and the legacy-engine list."""
     certified = context.values.get("app.vendor_certified_engine")
-    org_support = context.knowledge.org_support
+    engine_catalog = context.knowledge.engine_catalog
     return {
         "plan.readiness": verdict_for(context.values),
         "plan.vendor_certified_mismatch": bool(certified) and certified != chosen.engine,
-        "plan.source_sunset": org_support is not None and org_support.status_of(context.source_engine) == "sunset",
+        "plan.source_legacy": engine_catalog is not None and engine_catalog.status_of(context.source_engine) == "legacy",
     }
+
+
+def add_months(start: date, months: int) -> date:
+    """The same day `months` later, clamped to the end of a shorter month."""
+    month_index = start.month - 1 + months
+    year = start.year + month_index // 12
+    month = month_index % 12 + 1
+    day = min(start.day, calendar.monthrange(year, month)[1])
+    return date(year, month, day)
 
 
 def plan_migration(
@@ -174,7 +192,8 @@ def plan_migration(
     """Build the full plan. Raises RequirementsInvalid or PlanInputError on bad input."""
     context = plan_context(request, base_answers, knowledge, migration)
     start = request.start_date or today
-    inputs = strategy_inputs(request, context, start)
+    deadline = request.target_date or add_months(start, migration.settings.default_runway_months)
+    inputs = strategy_inputs(request, context, start, deadline)
     options = priced_options(request, base_answers, inputs)
     chosen = chosen_option(request, options, inputs, context)
     effort, _ = strategy_effort(chosen.strategy, inputs)
@@ -182,12 +201,22 @@ def plan_migration(
     facts = plan_facts(context.values, chosen.strategy, method, chosen.fits_deadline)
     facts.update(intake_facts(context, chosen))
     return MigrationPlanOutcome(
-        source=source_summary(context), target_service_id=chosen.target_service_id, target_name=chosen.target_name,
-        strategy=chosen.strategy, strategies=options, considered=considered_strategies(context.values, migration),
-        two_step=two_step_advice(options, chosen, migration.settings.migration_deadline), method=method,
+        source=source_summary(context),
+        target_service_id=chosen.target_service_id,
+        target_name=chosen.target_name,
+        strategy=chosen.strategy,
+        strategies=options,
+        considered=considered_strategies(context.values, migration, deadline),
+        two_step=two_step_advice(options, chosen, deadline),
+        method=method,
         tools=choose_tools(context.source_engine, chosen.engine, chosen.csp, method.needs_offline_device, migration),
-        phases=phases, total_duration_weeks=total_weeks(phases, migration), start_date=start,
-        deadline=migration.settings.migration_deadline, fits_deadline=chosen.fits_deadline,
-        risks=find_risks(facts, migration), rollback=rollback_plan(method, migration),
-        validation=list(migration.validation_checks), assumptions=plan_assumptions(context, request),
+        phases=phases,
+        total_duration_weeks=total_weeks(phases, migration),
+        start_date=start,
+        deadline=deadline,
+        fits_deadline=chosen.fits_deadline,
+        risks=find_risks(facts, migration),
+        rollback=rollback_plan(method, migration),
+        validation=list(migration.validation_checks),
+        assumptions=plan_assumptions(context, request),
     )

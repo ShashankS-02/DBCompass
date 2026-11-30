@@ -87,4 +87,4 @@ verification:
   - https://learn.microsoft.com/en-us/azure/oracle/oracle-db/oracle-database-regions
   notes:
   - US regions exist but were not itemised in the check; not listed yet.
-  - SLA % not readable from fetched pages; sla_by_topology left null (OPEN_QUESTIONS).
+  - SLA % not readable from fetched pages; sla_by_topology left null; to be confirmed.

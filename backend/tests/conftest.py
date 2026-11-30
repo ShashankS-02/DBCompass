@@ -9,7 +9,6 @@ import pytest
 
 TEST_DB_PATH = Path(tempfile.mkdtemp()) / "test.db"
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH}"
-os.environ["DEV_AUTH_BYPASS"] = "true"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -19,7 +18,7 @@ from app.main import app  # noqa: E402
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    """Test client with the app's default (dev bypass) settings."""
+    """Test client with the app default settings (anonymous workspace unless a header is sent)."""
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends
 
-from app.auth.entra import get_current_user
+from app.auth.workspace import get_current_user
 from app.config import APP_VERSION
 from app.db.session import database_is_reachable
 from app.models.common import CurrentUser, HealthResponse

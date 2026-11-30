@@ -8,9 +8,15 @@ from app.knowledge.loader import get_knowledge
 from app.models.requirements import RequirementsInput
 
 NEW_WEB_APP = {
-    "app.tier": "tier_2", "app.type": "web_api", "data.shape": ["relational"], "vol.current_gb": 200,
-    "wl.peak_tps": 1500, "geo.user_regions": ["india"], "eco.languages": ["python", "node"],
-    "sec.network": "private_only", "wl.latency_p99_ms": "lt_1ms",
+    "app.tier": "tier_2",
+    "app.type": "web_api",
+    "data.shape": ["relational"],
+    "vol.current_gb": 200,
+    "wl.peak_tps": 1500,
+    "geo.user_regions": ["india"],
+    "eco.languages": ["python", "node"],
+    "sec.network": "private_only",
+    "wl.latency_p99_ms": "lt_1ms",
 }
 
 
@@ -55,10 +61,19 @@ def test_vector_in_postgresql_suggests_pgvector(knowledge) -> None:
 
 def test_self_managed_guide_has_the_team_build_ha_and_backups(knowledge) -> None:
     answers = {
-        "app.origin": "vendor", "app.vendor_name": "Example vendor", "app.vendor_certified_db": {"engine": "oracle", "version": None},
-        "pref.licence_status": "owned", "app.tier": "tier_1", "data.shape": ["relational"], "app.type": "web_api",
-        "vol.current_gb": 2000, "wl.peak_tps": 500, "geo.user_regions": ["us", "india"], "eco.languages": ["java"],
-        "sec.personal_data": "employees", "sec.network": "private_vpn",
+        "app.origin": "vendor",
+        "app.vendor_name": "Example vendor",
+        "app.vendor_certified_db": {"engine": "oracle", "version": None},
+        "pref.licence_status": "owned",
+        "app.tier": "tier_1",
+        "data.shape": ["relational"],
+        "app.type": "web_api",
+        "vol.current_gb": 2000,
+        "wl.peak_tps": 500,
+        "geo.user_regions": ["us", "india"],
+        "eco.languages": ["java"],
+        "sec.personal_data": "employees",
+        "sec.network": "private_vpn",
     }
     result = run_assessment(RequirementsInput(mode="expert", answers=answers), knowledge)
     vms = [r for r in result.recommendations if r.components[0].service_id.endswith("self_managed")]

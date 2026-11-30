@@ -13,7 +13,9 @@ from app.models.results import AssessmentResult
 
 logger = logging.getLogger(__name__)
 
-NOT_CONFIGURED = "Questions need the Azure OpenAI connection, which is not configured. The explanation and the rule trace still show why."
+NOT_CONFIGURED = (
+    "Follow-up questions need an LLM connection (LLM_API_KEY), which is not configured on this server. The explanation and the rule trace still show why."
+)
 NOT_AVAILABLE = "The AI service did not answer. Please try again in a moment."
 NOT_GROUNDED = "I could not answer that from this result without adding facts it does not contain."
 

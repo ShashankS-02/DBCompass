@@ -219,7 +219,5 @@ def score_all(
     cheapest = min(known_costs) if known_costs else None
     scores: dict[str, ServiceScore] = {}
     for service in services:
-        scores[service.id] = score_service(
-            service, sizings[service.id], costs[service.id], cheapest, resolved_values, weights, rules, scoring
-        )
+        scores[service.id] = score_service(service, sizings[service.id], costs[service.id], cheapest, resolved_values, weights, rules, scoring)
     return scores

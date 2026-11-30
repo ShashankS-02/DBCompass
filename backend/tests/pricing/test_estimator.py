@@ -1,6 +1,6 @@
 """Estimator maths on a synthetic price index (prices here are test fixtures, not real)."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -27,13 +27,22 @@ def services(knowledge):
 def point(service_id: str, component_id: str, usd: float, term: str = "on_demand", region: str = REGION, **dims: str) -> PricePoint:
     kind = component_id.split(".")[0]
     return PricePoint(
-        service_id=service_id, component_id=component_id, kind=kind, basis="instance_hour", region=region,
-        term=term, dims=dims, usd=usd, unit="Hrs", sku=f"{service_id}-{component_id}-{term}", description="fixture",
+        service_id=service_id,
+        component_id=component_id,
+        kind=kind,
+        basis="instance_hour",
+        region=region,
+        term=term,
+        dims=dims,
+        usd=usd,
+        unit="Hrs",
+        sku=f"{service_id}-{component_id}-{term}",
+        description="fixture",
     )
 
 
 def context_with(knowledge, prices: list[PricePoint], csp: str = "aws") -> PricingContext:
-    snapshot = PriceSnapshot(csp=csp, fetched_at=datetime(2026, 11, 7, tzinfo=timezone.utc), sources=[], regions=[REGION, "centralindia"], prices=prices)
+    snapshot = PriceSnapshot(csp=csp, fetched_at=datetime(2026, 11, 7, tzinfo=UTC), sources=[], regions=[REGION, "centralindia"], prices=prices)
     return PricingContext(config=knowledge.pricing, index=PriceIndex([snapshot]), regions=knowledge.regions, scoring=knowledge.scoring)
 
 
@@ -46,12 +55,15 @@ def test_rds_multi_az_rate_covers_standby_and_replicas_use_single_az(knowledge, 
     values = {"wl.peak_tps": 3000, "vol.current_gb": 100, "wl.read_write_ratio": "90_10", "ha.sla_percent": 99.95, "ha.rpo": "zero"}
     sizing = sizing_for(knowledge, service, values)
     instance = sizing.instance_class
-    context = context_with(knowledge, [
-        point(service.id, "compute.0", 1.0, instance=instance, deployment="multi-az"),
-        point(service.id, "compute.0", 0.5, instance=instance, deployment="single-az"),
-        point(service.id, "storage.1", 0.2, deployment="multi-az"),
-        point(service.id, "storage.1", 0.1, deployment="single-az"),
-    ])
+    context = context_with(
+        knowledge,
+        [
+            point(service.id, "compute.0", 1.0, instance=instance, deployment="multi-az"),
+            point(service.id, "compute.0", 0.5, instance=instance, deployment="single-az"),
+            point(service.id, "storage.1", 0.2, deployment="multi-az"),
+            point(service.id, "storage.1", 0.1, deployment="single-az"),
+        ],
+    )
 
     result = estimate(service, sizing, values, "balanced", context)
 
@@ -66,7 +78,9 @@ def test_extra_node_billing_and_vcpu_hours(knowledge, services) -> None:
     service = services["azure.postgresql_flexible"]
     values = {"wl.peak_tps": 3000, "vol.current_gb": 100, "ha.sla_percent": 99.99, "ha.rpo": "zero"}
     sizing = sizing_for(knowledge, service, values)
-    context = context_with(knowledge, [point(service.id, "compute.0", 0.1, region="centralindia"), point(service.id, "storage.3", 0.1, region="centralindia")], csp="azure")
+    context = context_with(
+        knowledge, [point(service.id, "compute.0", 0.1, region="centralindia"), point(service.id, "storage.3", 0.1, region="centralindia")], csp="azure"
+    )
 
     result = estimate(service, sizing, {**values, "geo.user_regions": ["india"]}, "balanced", context)
     compute = [line for line in result.lines if line.component == "compute"][0]
@@ -78,7 +92,9 @@ def test_extra_node_billing_and_vcpu_hours(knowledge, services) -> None:
 def test_cosmos_minimum_throughput_and_regions(knowledge, services) -> None:
     service = services["azure.cosmos_db_mongodb_ru"]
     values = {"wl.peak_tps": 10, "ha.multi_region": "active_active", "geo.user_regions": ["india"]}
-    context = context_with(knowledge, [point(service.id, "throughput.0", 0.01, region="centralindia"), point(service.id, "storage.1", 0.25, region="centralindia")], csp="azure")
+    context = context_with(
+        knowledge, [point(service.id, "throughput.0", 0.01, region="centralindia"), point(service.id, "storage.1", 0.25, region="centralindia")], csp="azure"
+    )
 
     result = estimate(service, sizing_for(knowledge, service, values), values, "balanced", context)
     throughput = [line for line in result.lines if line.component == "throughput"][0]
@@ -109,11 +125,14 @@ def test_gcp_vcpu_and_ram_lines_use_regional_rate_for_ha(knowledge, services) ->
     values = {"wl.peak_tps": 1000, "vol.current_gb": 100, "ha.sla_percent": 99.95, "ha.rpo": "zero", "geo.user_regions": ["india"]}
     sizing = sizing_for(knowledge, service, values)
     prices = [
-        gcp_point(service.id, "compute.0", 0.05, deployment="single-az"), gcp_point(service.id, "compute.0", 0.1, deployment="multi-az"),
-        gcp_point(service.id, "memory.1", 0.008, deployment="single-az"), gcp_point(service.id, "memory.1", 0.016, deployment="multi-az"),
-        gcp_point(service.id, "storage.2", 0.2, deployment="single-az"), gcp_point(service.id, "storage.2", 0.4, deployment="multi-az"),
+        gcp_point(service.id, "compute.0", 0.05, deployment="single-az"),
+        gcp_point(service.id, "compute.0", 0.1, deployment="multi-az"),
+        gcp_point(service.id, "memory.1", 0.008, deployment="single-az"),
+        gcp_point(service.id, "memory.1", 0.016, deployment="multi-az"),
+        gcp_point(service.id, "storage.2", 0.2, deployment="single-az"),
+        gcp_point(service.id, "storage.2", 0.4, deployment="multi-az"),
     ]
-    snapshot = PriceSnapshot(csp="gcp", fetched_at=datetime(2026, 11, 8, tzinfo=timezone.utc), sources=[], regions=["asia-south1"], prices=prices)
+    snapshot = PriceSnapshot(csp="gcp", fetched_at=datetime(2026, 11, 8, tzinfo=UTC), sources=[], regions=["asia-south1"], prices=prices)
     context = PricingContext(config=knowledge.pricing, index=PriceIndex([snapshot]), regions=knowledge.regions, scoring=knowledge.scoring)
 
     result = estimate(service, sizing, values, "balanced", context)
@@ -137,7 +156,13 @@ def test_reserved_term_falls_back_to_on_demand_with_note(knowledge, services) ->
     service = services["aws.rds_postgresql"]
     values = {"cost.commitment": "3_year"}
     sizing = sizing_for(knowledge, service, values)
-    context = context_with(knowledge, [point(service.id, "compute.0", 1.0, instance=sizing.instance_class, deployment="single-az"), point(service.id, "storage.1", 0.1, deployment="single-az")])
+    context = context_with(
+        knowledge,
+        [
+            point(service.id, "compute.0", 1.0, instance=sizing.instance_class, deployment="single-az"),
+            point(service.id, "storage.1", 0.1, deployment="single-az"),
+        ],
+    )
 
     result = estimate(service, sizing, values, "budget", context)
 

@@ -10,7 +10,7 @@ Writes knowledge_base/price_snapshots/<csp>.json and logs which components found
 import argparse
 import logging
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 
@@ -100,7 +100,9 @@ def components_reading(config: PricingConfig, sources: list[str]) -> set[tuple[s
     return pairs
 
 
-def merge_with_existing(config: PricingConfig, csp: str, fresh: list[PricePoint], sources: list[str], only_sources: list[str]) -> tuple[list[PricePoint], list[str]]:
+def merge_with_existing(
+    config: PricingConfig, csp: str, fresh: list[PricePoint], sources: list[str], only_sources: list[str]
+) -> tuple[list[PricePoint], list[str]]:
     """Partial rebuild: keep the existing snapshot's prices for every component not read from `only_sources`."""
     existing = read_snapshots(get_settings().knowledge_base_dir)
     previous = next((snapshot for snapshot in existing if snapshot.csp == csp), None)
@@ -125,7 +127,7 @@ def build_snapshot(csp: str, regions: list[str] | None = None, only_sources: lis
     prices = keep_cheapest(prices)
     return PriceSnapshot(
         csp=csp,
-        fetched_at=datetime.now(timezone.utc).replace(microsecond=0),
+        fetched_at=datetime.now(UTC).replace(microsecond=0),
         sources=sources,
         regions=regions,
         prices=prices,

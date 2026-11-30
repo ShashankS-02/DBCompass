@@ -1,5 +1,5 @@
 # Sizing constants for the doc 02 derivation formulas, plus workload defaults per app type
-# (OPEN_QUESTIONS #7). These are heuristics for the DBA team to tune, not vendor facts.
+#. These are heuristics to tune for your own context, not vendor facts.
 version: 1
 last_verified: 2026-11-07
 source: "DBCompass heuristics (docs/02_REQUIREMENTS_CATALOG.md, derivation rules); pending DBA tuning"

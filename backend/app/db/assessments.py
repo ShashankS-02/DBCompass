@@ -1,6 +1,6 @@
 """Read and write stored assessments."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -9,8 +9,6 @@ from sqlalchemy.orm import Session
 from app.db.tables import AssessmentRow, UserRow
 from app.models.common import CurrentUser
 from app.models.results import AssessmentResult, AssessmentSummary
-
-ADMIN_ROLE = "dba_admin"
 
 
 def ensure_user(session: Session, current_user: CurrentUser) -> None:
@@ -39,15 +37,14 @@ def save_assessment(session: Session, current_user: CurrentUser, result: Assessm
     session.commit()
 
 
-def can_read(row: AssessmentRow, current_user: CurrentUser) -> bool:
-    """Owners and DBA admins can read an assessment."""
-    return row.created_by == current_user.user_id or ADMIN_ROLE in current_user.roles
-
-
 def load_assessment(session: Session, assessment_id: str, current_user: CurrentUser) -> AssessmentResult | None:
-    """The stored result, or None when missing or not readable by this user."""
+    """The stored result, or None when missing.
+
+    Results are shared by link: anyone who has the (random UUID) id can read it. Only the history
+    list is limited to the caller's own workspace.
+    """
     row = session.get(AssessmentRow, assessment_id)
-    if row is None or row.result_json is None or not can_read(row, current_user):
+    if row is None or row.result_json is None:
         return None
     return AssessmentResult.model_validate(row.result_json)
 
@@ -55,7 +52,7 @@ def load_assessment(session: Session, assessment_id: str, current_user: CurrentU
 def as_utc(moment: datetime) -> datetime:
     """SQLite drops timezone info; stored times are always UTC."""
     if moment.tzinfo is None:
-        return moment.replace(tzinfo=timezone.utc)
+        return moment.replace(tzinfo=UTC)
     return moment
 
 
@@ -95,10 +92,7 @@ def summarise(row: AssessmentRow) -> AssessmentSummary:
 def list_assessments(session: Session, current_user: CurrentUser, limit: int) -> list[AssessmentSummary]:
     """The user's own assessments, newest first."""
     query = (
-        select(AssessmentRow)
-        .where(AssessmentRow.created_by == current_user.user_id)
-        .order_by(AssessmentRow.created_at.desc(), AssessmentRow.id)
-        .limit(limit)
+        select(AssessmentRow).where(AssessmentRow.created_by == current_user.user_id).order_by(AssessmentRow.created_at.desc(), AssessmentRow.id).limit(limit)
     )
     summaries = []
     for row in session.scalars(query):

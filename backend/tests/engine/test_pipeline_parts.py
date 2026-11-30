@@ -66,9 +66,7 @@ def test_shape_filter_and_component_scope(knowledge, services) -> None:
     values = resolved_values(knowledge, {"data.shape": ["relational"], "tx.consistency": "strong"})
     rules = fired_rules(knowledge.rules, values)
     primaries, removed = filter_services(knowledge.services, rules, values, knowledge.regions, knowledge.rules, check_shape=True)
-    components, _ = filter_services(
-        knowledge.services, rules_for_scope(rules, False), values, knowledge.regions, knowledge.rules, check_shape=False
-    )
+    components, _ = filter_services(knowledge.services, rules_for_scope(rules, False), values, knowledge.regions, knowledge.rules, check_shape=False)
     primary_ids = {service.id for service in primaries}
     component_ids = {service.id for service in components}
 
@@ -154,9 +152,7 @@ def test_combiner_adds_same_csp_component_and_penalises(knowledge, services) -> 
     scores = {"aws.elasticache": make_score("aws.elasticache", 80), "azure.managed_redis": make_score("azure.managed_redis", 95)}
     config = knowledge.scoring.combination
 
-    combination = build_combination(
-        services["aws.rds_postgresql"], make_score("aws.rds_postgresql", 90), [need], candidates, scores, {}, config
-    )
+    combination = build_combination(services["aws.rds_postgresql"], make_score("aws.rds_postgresql", 90), [need], candidates, scores, {}, config)
 
     assert [component.id for _, component in combination.components] == ["aws.elasticache"]
     assert combination.score == 90 - config.component_penalty
@@ -170,9 +166,7 @@ def test_combiner_gives_simplicity_bonus_when_primary_covers_need(knowledge, ser
     )
     config = knowledge.scoring.combination
 
-    combination = build_combination(
-        services["aws.aurora_postgresql"], make_score("aws.aurora_postgresql", 80), [need], [], {}, {}, config
-    )
+    combination = build_combination(services["aws.aurora_postgresql"], make_score("aws.aurora_postgresql", 80), [need], [], {}, {}, config)
 
     assert combination.components == []
     assert combination.score == 80 + config.simplicity_bonus

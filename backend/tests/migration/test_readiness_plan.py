@@ -2,15 +2,23 @@
 
 from fastapi.testclient import TestClient
 
-from app.auth.entra import get_current_user
+from app.auth.workspace import get_current_user
 from app.main import app
 
 ORACLE_VENDOR_APP = {
-    "app.tier": "tier_1", "app.origin": "vendor", "app.vendor_name": "Acme", "app.vendor_migration_support": "no_support",
+    "app.tier": "tier_1",
+    "app.origin": "vendor",
+    "app.vendor_name": "Acme",
+    "app.vendor_migration_support": "no_support",
     "app.vendor_certified_db": {"engine": "oracle", "version": "19c"},
-    "mig.source_platform": "on_prem", "mig.source_engine": {"engine": "oracle", "version": "19c"}, "mig.size_gb": 800,
-    "data.shape": ["relational"], "data.proc_code": "light",
-    "team.source_skills": "no_skills", "team.target_skills": "no_skills", "team.capacity": "partial",
+    "mig.source_platform": "on_prem",
+    "mig.source_engine": {"engine": "oracle", "version": "19c"},
+    "mig.size_gb": 800,
+    "data.shape": ["relational"],
+    "data.proc_code": "light",
+    "team.source_skills": "no_skills",
+    "team.target_skills": "no_skills",
+    "team.capacity": "partial",
 }
 
 
@@ -47,8 +55,12 @@ def test_target_off_the_certified_engine_is_flagged(client: TestClient) -> None:
 
 def test_sybase_source_plans_a_refactor_with_sybase_tools(client: TestClient) -> None:
     answers = {
-        "app.tier": "tier_2", "mig.source_platform": "on_prem", "mig.source_engine": {"engine": "sybase", "version": "16"},
-        "mig.size_gb": 300, "data.shape": ["relational"], "data.proc_code": "light",
+        "app.tier": "tier_2",
+        "mig.source_platform": "on_prem",
+        "mig.source_engine": {"engine": "sybase", "version": "16"},
+        "mig.size_gb": 300,
+        "data.shape": ["relational"],
+        "data.proc_code": "light",
     }
     plan = plan_for(client, answers)
     assert plan["strategy"] == "refactor"

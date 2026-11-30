@@ -94,10 +94,7 @@ def cost_line(recommendation: Recommendation) -> str:
 
 def option_block(recommendation: Recommendation, vocabulary: Vocabulary) -> list[str]:
     """Fact lines for one recommended option."""
-    lines = [
-        f"#{recommendation.rank} {option_title(recommendation)} on {CSP_LABELS[recommendation.csp]}. "
-        f"Score {recommendation.total_score:.1f}/100."
-    ]
+    lines = [f"#{recommendation.rank} {option_title(recommendation)} on {CSP_LABELS[recommendation.csp]}. " f"Score {recommendation.total_score:.1f}/100."]
     for component in recommendation.components:
         engine = vocabulary.engine_labels.get(component.engine, component.engine)
         version = f" {component.engine_version}" if component.engine_version else ""

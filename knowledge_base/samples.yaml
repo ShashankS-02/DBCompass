@@ -1,0 +1,123 @@
+# One-click sample scenarios for the home page ("Try a sample"). Each runs a normal assessment
+# with these answers, so the result is exactly what the guided intake would give for them.
+# Answers use the field ids in questions.yaml; anything left out is filled from defaults and
+# shown as "assumed" on the result.
+version: 1
+last_verified: 2026-11-30
+
+samples:
+  - id: ecommerce
+    title: E-commerce storefront
+    tagline: Orders, payments and a BI dashboard for the business team.
+    icon: cart
+    tags: [OLTP, PCI DSS, BI]
+    migrating: false
+    answers:
+      app.tier: tier_1
+      app.type: web_api
+      data.shape: [relational]
+      data.joins: complex
+      wl.pattern: oltp
+      wl.read_write_ratio: "70_30"
+      wl.peak_tps: 1500
+      wl.latency_p99_ms: lt_10ms
+      vol.current_gb: 500
+      tx.consistency: strong
+      eco.analytics: bi_dashboards
+      sec.compliance: [pci_dss]
+
+  - id: ai_assistant
+    title: AI knowledge assistant (RAG)
+    tagline: Documents with full-text and vector search for an LLM chatbot.
+    icon: sparkles
+    tags: [Vector, Full-text, Documents]
+    migrating: false
+    answers:
+      app.tier: tier_2
+      app.type: ml_ai
+      data.shape: [document]
+      wl.pattern: oltp
+      wl.read_write_ratio: "90_10"
+      wl.peak_tps: 300
+      wl.latency_p99_ms: lt_100ms
+      wl.query_types: [point_lookup, full_text, vector_similarity]
+      vol.current_gb: 200
+      tx.consistency: read_your_writes
+      eco.vector: true
+
+  - id: iot
+    title: IoT telemetry pipeline
+    tagline: 40k writes per second of sensor readings, growing 300 GB a month.
+    icon: signal
+    tags: [Time series, Write-heavy]
+    migrating: false
+    answers:
+      app.tier: tier_2
+      app.type: event_iot
+      data.shape: [time_series]
+      wl.pattern: oltp
+      wl.read_write_ratio: write_heavy
+      wl.peak_tps: 40000
+      wl.latency_p99_ms: lt_100ms
+      vol.current_gb: 3000
+      vol.growth_gb_month: 300
+      tx.consistency: eventual
+
+  - id: global_profiles
+    title: Global user-profile store
+    tagline: 50k reads per second worldwide, active-active across regions.
+    icon: globe
+    tags: [Key-value, Multi-region]
+    migrating: false
+    answers:
+      app.tier: tier_1
+      app.type: web_api
+      data.shape: [key_value]
+      wl.pattern: oltp
+      wl.read_write_ratio: "90_10"
+      wl.peak_tps: 50000
+      wl.latency_p99_ms: lt_10ms
+      vol.current_gb: 800
+      tx.consistency: eventual
+      ha.multi_region: active_active
+      geo.user_regions: [global]
+
+  - id: startup_mvp
+    title: Startup MVP on a budget
+    tagline: A small Postgres-friendly app where cost matters most.
+    icon: rocket
+    tags: [Low cost, PostgreSQL]
+    migrating: false
+    answers:
+      app.tier: tier_3
+      app.type: internal_tool
+      data.shape: [relational]
+      wl.pattern: oltp
+      wl.read_write_ratio: "70_30"
+      wl.peak_tps: 10
+      wl.latency_p99_ms: lt_100ms
+      vol.current_gb: 10
+      tx.consistency: strong
+      ops.skills: [postgresql]
+    priorities: {cost: 100, performance: 30, reliability: 30}
+
+  - id: oracle_migration
+    title: Oracle to cloud migration
+    tagline: A 300 GB Oracle 19c billing system with PL/SQL, US data residency.
+    icon: migrate
+    tags: [Migration, Licences, Oracle]
+    migrating: true
+    answers:
+      app.tier: tier_2
+      app.type: web_api
+      data.shape: [relational]
+      data.proc_code: light
+      wl.pattern: oltp
+      wl.read_write_ratio: "70_30"
+      wl.peak_tps: 800
+      wl.latency_p99_ms: lt_10ms
+      vol.current_gb: 300
+      tx.consistency: strong
+      geo.residency: us_only
+      app.existing_db: {engine: oracle, version: 19c}
+      app.origin: internal

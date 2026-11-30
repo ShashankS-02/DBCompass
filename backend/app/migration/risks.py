@@ -30,15 +30,17 @@ def has_db_links(values: dict[str, Any]) -> bool:
 def plan_facts(values: dict[str, Any], strategy: str, method: MethodChoice, fits_deadline: bool) -> dict[str, Any]:
     """Requirement values plus the plan.* facts the risk rules test."""
     facts = dict(values)
-    facts.update({
-        "plan.strategy": strategy,
-        "plan.method": method.method,
-        "plan.homogeneous": method.homogeneous,
-        "plan.has_db_links": has_db_links(values),
-        "plan.cdc_feasible": method.cdc_feasible,
-        "plan.fits_deadline": fits_deadline,
-        "plan.charset_risk": charset_risk(values.get("mig.charset")),
-    })
+    facts.update(
+        {
+            "plan.strategy": strategy,
+            "plan.method": method.method,
+            "plan.homogeneous": method.homogeneous,
+            "plan.has_db_links": has_db_links(values),
+            "plan.cdc_feasible": method.cdc_feasible,
+            "plan.fits_deadline": fits_deadline,
+            "plan.charset_risk": charset_risk(values.get("mig.charset")),
+        }
+    )
     return facts
 
 

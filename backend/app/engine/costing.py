@@ -52,8 +52,14 @@ def service_estimate(service: ServiceEntry, values: dict[str, Any], tier_name: s
     result = None
     for attempt, options in enumerate(fallback_options(tier)):
         sizing = size_service(
-            service, values, knowledge.sizing, knowledge.hardware, knowledge.scoring,
-            role=role, options=options, offered=knowledge.prices.offered_instances(service.id),
+            service,
+            values,
+            knowledge.sizing,
+            knowledge.hardware,
+            knowledge.scoring,
+            role=role,
+            options=options,
+            offered=knowledge.prices.offered_instances(service.id),
         )
         result = estimate(service, sizing, values, tier_name, pricing_context(knowledge))
         if not compute_missing(result):
@@ -71,12 +77,14 @@ def with_licence(result: CostEstimate, service: ServiceEntry, sizing: SizingResu
     if not licence.lines and not licence.notes:
         return result.model_copy(update={"components": with_licence_component(result.components, 0.0, False, False)})
     licence_total = sum(line.monthly_usd for line in licence.lines) * result.environment_multiplier
-    return result.model_copy(update={
-        "lines": result.lines + licence.lines,
-        "monthly_usd": round(result.monthly_usd + licence_total, 2),
-        "notes": result.notes + licence.notes,
-        "components": with_licence_component(result.components, licence_total, licence.owned, bool(licence.lines)),
-    })
+    return result.model_copy(
+        update={
+            "lines": result.lines + licence.lines,
+            "monthly_usd": round(result.monthly_usd + licence_total, 2),
+            "notes": result.notes + licence.notes,
+            "components": with_licence_component(result.components, licence_total, licence.owned, bool(licence.lines)),
+        }
+    )
 
 
 def with_licence_component(components: list[CostComponent], licence_total: float, owned: bool, priced: bool) -> list[CostComponent]:
@@ -85,7 +93,13 @@ def with_licence_component(components: list[CostComponent], licence_total: float
         note = "Licences you already own, counted at zero." if owned and licence_total == 0 else "List price of the database licence (BYOL / self-managed)."
         entry = CostComponent(id="licence", label=COMPONENT_LABELS["licence"], status="priced", monthly_usd=round(licence_total, 2), note=note)
     else:
-        entry = CostComponent(id="licence", label=COMPONENT_LABELS["licence"], status="included", monthly_usd=0.0, note="The licence is inside the service price, or the engine is open source.")
+        entry = CostComponent(
+            id="licence",
+            label=COMPONENT_LABELS["licence"],
+            status="included",
+            monthly_usd=0.0,
+            note="The licence is inside the service price, or the engine is open source.",
+        )
     updated: list[CostComponent] = []
     inserted = False
     for component in components:
@@ -120,9 +134,11 @@ def budget_cap_usd(values: dict[str, Any], knowledge: KnowledgeBundle) -> tuple[
         return None, None
     if cap["currency"] == "usd":
         return float(cap["amount"]), None
-    if knowledge.inr_per_usd:
-        return float(cap["amount"]) / knowledge.inr_per_usd, None
-    return None, "Budget given in INR but no INR_PER_USD rate is configured; budget filter skipped."
+    if knowledge.currencies is not None:
+        amount_usd = knowledge.currencies.to_usd(float(cap["amount"]), cap["currency"])
+        if amount_usd is not None:
+            return amount_usd, None
+    return None, f"Budget given in {cap['currency'].upper()} but no exchange rate is configured; budget filter skipped."
 
 
 def apply_budget_filter(
@@ -172,14 +188,19 @@ def combine_estimates(tier_name: str, label: str, parts: list[tuple[str, CostEst
         for component in part.components:
             components.append(component.model_copy(update={"service": service_name if len(parts) > 1 else None}))
     return CostEstimate(
-        tier=tier_name, label=label, monthly_usd=round(total, 2), lines=lines,
-        environment_multiplier=multiplier, complete=complete, missing=missing, notes=notes, components=components,
+        tier=tier_name,
+        label=label,
+        monthly_usd=round(total, 2),
+        lines=lines,
+        environment_multiplier=multiplier,
+        complete=complete,
+        missing=missing,
+        notes=notes,
+        components=components,
     )
 
 
-def recommendation_tiers(
-    components: list[tuple[ServiceEntry, str]], values: dict[str, Any], knowledge: KnowledgeBundle
-) -> dict[str, CostEstimate]:
+def recommendation_tiers(components: list[tuple[ServiceEntry, str]], values: dict[str, Any], knowledge: KnowledgeBundle) -> dict[str, CostEstimate]:
     """Budget / Balanced / Performance totals for a primary plus its add-on components."""
     tiers: dict[str, CostEstimate] = {}
     for tier_name in TIER_ORDER:
@@ -199,6 +220,8 @@ def pricing_summary(knowledge: KnowledgeBundle, notes: list[str]) -> PricingSumm
         if fetched_at:
             as_of[csp] = fetched_at
     return PricingSummary(
-        prices_as_of=as_of, inr_per_usd=knowledge.inr_per_usd, inr_rate_date=knowledge.inr_rate_date,
+        prices_as_of=as_of,
+        currency_rates=knowledge.currencies.rates() if knowledge.currencies else {"usd": 1.0},
+        rates_as_of=knowledge.currencies.rate_date.isoformat() if knowledge.currencies else "",
         notes=["List prices; excludes enterprise discounts and taxes. Open a tier to see which bill components are priced."] + notes,
     )

@@ -39,10 +39,7 @@ def get_with_retry(client: httpx.Client, url: str, params: dict | None) -> httpx
 
 def fetch_items(service_name: str, region: str, client: httpx.Client, odata: str | None = None) -> Iterator[dict]:
     """All consumption and reservation items for one service in one region (optionally narrowed)."""
-    odata_filter = (
-        f"serviceName eq '{service_name}' and armRegionName eq '{region}' "
-        "and (priceType eq 'Consumption' or priceType eq 'Reservation')"
-    )
+    odata_filter = f"serviceName eq '{service_name}' and armRegionName eq '{region}' " "and (priceType eq 'Consumption' or priceType eq 'Reservation')"
     if odata:
         odata_filter += f" and ({odata})"
     url: str | None = API_URL
@@ -78,8 +75,13 @@ def is_usable(item: dict) -> bool:
 
 
 def extract_prices(
-    items: list[dict], config: PricingConfig, service_name: str, region: str,
-    allowed_instances: dict[str, set[str]], odata: str | None = None, region_override: str | None = None,
+    items: list[dict],
+    config: PricingConfig,
+    service_name: str,
+    region: str,
+    allowed_instances: dict[str, set[str]],
+    odata: str | None = None,
+    region_override: str | None = None,
 ) -> list[PricePoint]:
     """Match items against every component that reads this Azure service (+ odata).
 
@@ -102,17 +104,29 @@ def extract_prices(
                 continue
             prices.append(
                 PricePoint(
-                    service_id=service_id, component_id=component_id, kind=spec.kind, basis=spec.basis,
-                    region=region, term=term, dims=dims, usd=round(usd, 12), unit=item.get("unitOfMeasure", ""),
-                    sku=item.get("skuId", ""), description=f"{item['productName']} / {item['skuName']} / {item['meterName']}",
+                    service_id=service_id,
+                    component_id=component_id,
+                    kind=spec.kind,
+                    basis=spec.basis,
+                    region=region,
+                    term=term,
+                    dims=dims,
+                    usd=round(usd, 12),
+                    unit=item.get("unitOfMeasure", ""),
+                    sku=item.get("skuId", ""),
+                    description=f"{item['productName']} / {item['skuName']} / {item['meterName']}",
                 )
             )
     return prices
 
 
 def fetch_azure_prices(
-    config: PricingConfig, service_name: str, odata: str | None, region: str,
-    client: httpx.Client, allowed_instances: dict[str, set[str]],
+    config: PricingConfig,
+    service_name: str,
+    odata: str | None,
+    region: str,
+    client: httpx.Client,
+    allowed_instances: dict[str, set[str]],
 ) -> list[PricePoint]:
     """Fetch and extract prices for one Azure service (+ odata narrowing) and region."""
     items = list(fetch_items(service_name, region, client, odata))
@@ -121,7 +135,11 @@ def fetch_azure_prices(
 
 
 def fetch_azure_region_override_prices(
-    config: PricingConfig, service_name: str, odata: str | None, regions: list[str], client: httpx.Client,
+    config: PricingConfig,
+    service_name: str,
+    odata: str | None,
+    regions: list[str],
+    client: httpx.Client,
 ) -> list[PricePoint]:
     """Prices for components that read a fixed armRegionName (e.g. Global), copied to every snapshot region."""
     overrides: list[str] = []

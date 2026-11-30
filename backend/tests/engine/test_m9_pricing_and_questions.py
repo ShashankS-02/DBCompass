@@ -10,11 +10,23 @@ from app.knowledge.loader import get_knowledge
 from app.models.requirements import RequirementsInput
 
 ORACLE_ON_PREM = {
-    "app.name": "Billing", "app.tier": "tier_1", "app.origin": "internal",
-    "mig.source_engine": {"engine": "oracle", "version": "19c"}, "mig.source_platform": "on_prem",
-    "mig.size_gb": 800, "vol.current_gb": 800, "data.shape": ["relational"], "data.proc_code": "light",
-    "pref.csp": "aws", "geo.app_location": "aws", "geo.user_regions": ["india"], "wl.peak_tps": 1500,
-    "sec.network": "private_only", "app.env": ["prod", "uat"], "cost.egress_gb_month": 200, "eco.licenses": ["oracle_byol"],
+    "app.name": "Billing",
+    "app.tier": "tier_1",
+    "app.origin": "internal",
+    "mig.source_engine": {"engine": "oracle", "version": "19c"},
+    "mig.source_platform": "on_prem",
+    "mig.size_gb": 800,
+    "vol.current_gb": 800,
+    "data.shape": ["relational"],
+    "data.proc_code": "light",
+    "pref.csp": "aws",
+    "geo.app_location": "aws",
+    "geo.user_regions": ["india"],
+    "wl.peak_tps": 1500,
+    "sec.network": "private_only",
+    "app.env": ["prod", "uat"],
+    "cost.egress_gb_month": 200,
+    "eco.licenses": ["oracle_byol"],
 }
 
 
@@ -44,8 +56,15 @@ def test_existing_oracle_gets_a_priced_aws_baseline_and_deltas(knowledge) -> Non
 def test_baseline_falls_back_to_a_vm_when_managed_oracle_has_no_list_price(knowledge) -> None:
     from app.engine.baseline import baseline_for_csp
 
-    values = {"app.tier": "tier_1", "vol.current_gb": 800, "data.shape": ["relational"], "wl.peak_tps": 1500,
-              "geo.user_regions": ["india"], "mig.source_engine_family": "oracle", "eco.licenses": ["oracle_byol"]}
+    values = {
+        "app.tier": "tier_1",
+        "vol.current_gb": 800,
+        "data.shape": ["relational"],
+        "wl.peak_tps": 1500,
+        "geo.user_regions": ["india"],
+        "mig.source_engine_family": "oracle",
+        "eco.licenses": ["oracle_byol"],
+    }
     baseline = baseline_for_csp("oracle", "azure", values, knowledge)
     assert baseline is not None and baseline.priced
     assert baseline.service_id == "azure.vm_self_managed"
@@ -72,8 +91,16 @@ def test_every_tier_lists_the_bill_components(knowledge) -> None:
 
 
 def test_unrequested_extras_are_not_applicable(knowledge) -> None:
-    answers = {"app.tier": "tier_3", "data.shape": ["relational"], "pref.csp": "aws", "geo.app_location": "aws",
-               "sec.network": "public_allowlist", "cost.egress_gb_month": 0, "sec.audit": False, "sec.cmk": False}
+    answers = {
+        "app.tier": "tier_3",
+        "data.shape": ["relational"],
+        "pref.csp": "aws",
+        "geo.app_location": "aws",
+        "sec.network": "public_allowlist",
+        "cost.egress_gb_month": 0,
+        "sec.audit": False,
+        "sec.cmk": False,
+    }
     result = outcome(knowledge, answers)
     components = {component.id: component for component in result.recommendations[0].cost_tiers["balanced"].components}
     assert components["egress"].status == "not_applicable"

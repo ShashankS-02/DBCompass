@@ -89,4 +89,4 @@ verification:
   - https://docs.aws.amazon.com/odb/latest/UserGuide/getting-started.html
   notes:
   - 'Offerings: Exadata Database Service (Dedicated), Autonomous Database (Dedicated and Serverless), ExaDB-XS.'
-  - No SLA % on AWS pages read; sla_by_topology left null (OPEN_QUESTIONS).
+  - No SLA % on AWS pages read; sla_by_topology left null; to be confirmed.

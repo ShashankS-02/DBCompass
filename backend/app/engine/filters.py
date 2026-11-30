@@ -4,7 +4,7 @@ from typing import Any
 
 from app.engine.rules import all_predicates_match, condition_matches
 from app.engine.sizer import shape_fitting_engines
-from app.models.intake import OrgSupportConfig
+from app.models.intake import EngineCatalogConfig
 from app.models.knowledge import RegionCatalog, Rule, RuleSet, ScoringConfig, ServiceEntry
 from app.models.results import FilterReason
 
@@ -12,11 +12,11 @@ SHAPE_FILTER_ID = "SHAPE-FILTER"
 SPECIAL_CASE_FILTER_ID = "SPECIAL-CASE"
 
 
-def special_case_reason(service: ServiceEntry, values: dict[str, Any], org_support: OrgSupportConfig | None) -> FilterReason | None:
+def special_case_reason(service: ServiceEntry, values: dict[str, Any], engine_catalog: EngineCatalogConfig | None) -> FilterReason | None:
     """Keep a special-purpose service (cache, search, warehouse) out of the primary slot unless the answers justify it."""
-    if service.special_case is None or org_support is None:
+    if service.special_case is None or engine_catalog is None:
         return None
-    rule = org_support.special_cases.get(service.special_case)
+    rule = engine_catalog.special_cases.get(service.special_case)
     if rule is None:
         return None
     for condition in rule.primary_when:
@@ -77,9 +77,7 @@ def region_reason(service: ServiceEntry, rule: Rule, regions: RegionCatalog) -> 
     return FilterReason(service_id=service.id, rule_id=rule.id, message=rule.message)
 
 
-def rule_reasons(
-    service: ServiceEntry, rules: list[Rule], values: dict[str, Any], regions: RegionCatalog
-) -> list[FilterReason]:
+def rule_reasons(service: ServiceEntry, rules: list[Rule], values: dict[str, Any], regions: RegionCatalog) -> list[FilterReason]:
     """Every exclusion and region rule that removes this service."""
     reasons: list[FilterReason] = []
     for rule in rules:
@@ -100,7 +98,7 @@ def filter_services(
     regions: RegionCatalog,
     rule_set: RuleSet,
     check_shape: bool,
-    org_support: OrgSupportConfig | None = None,
+    engine_catalog: EngineCatalogConfig | None = None,
     scoring: ScoringConfig | None = None,
 ) -> tuple[list[ServiceEntry], list[FilterReason]]:
     """Split services into survivors and removal reasons (all reasons per service, not just the first).
@@ -117,7 +115,7 @@ def filter_services(
             shape_problem = shape_reason(service, shapes, rule_set) or engine_shape_reason(service, values, scoring)
             if shape_problem is not None:
                 reasons.insert(0, shape_problem)
-            special_problem = special_case_reason(service, values, org_support)
+            special_problem = special_case_reason(service, values, engine_catalog)
             if special_problem is not None:
                 reasons.insert(0, special_problem)
         if reasons:

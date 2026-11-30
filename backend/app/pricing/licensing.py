@@ -55,7 +55,7 @@ def instance_vcpus(sizing: SizingResult) -> int:
 
 
 def owns_licences(product: LicenceProduct, values: dict[str, Any], config: LicensingConfig) -> bool:
-    """True when eco.licenses says the organisation already holds this vendor's licences."""
+    """True when eco.licenses says you already hold this vendor's licences."""
     owned_option = config.owned_licence_options.get(product.vendor)
     return bool(owned_option) and owned_option in (values.get("eco.licenses") or [])
 
@@ -63,39 +63,66 @@ def owns_licences(product: LicenceProduct, values: dict[str, Any], config: Licen
 def licence_line(product_id: str, product: LicenceProduct, description: str, quantity: float, unit: str, unit_usd: float, term: str) -> CostLine:
     """One licence cost line. Licences are global, so region is 'global'."""
     return CostLine(
-        component="licence", description=description, quantity=round(quantity, 4), unit=unit,
-        unit_usd=round(unit_usd, 2), monthly_usd=round(quantity * unit_usd, 2),
-        sku=product_id, region="global", term=term,
+        component="licence",
+        description=description,
+        quantity=round(quantity, 4),
+        unit=unit,
+        unit_usd=round(unit_usd, 2),
+        monthly_usd=round(quantity * unit_usd, 2),
+        sku=product_id,
+        region="global",
+        term=term,
     )
 
 
 def processor_lines(product_id: str, product: LicenceProduct, processors: int, owned: bool, config: LicensingConfig) -> list[CostLine]:
     """Perpetual purchase (unless owned) spread over the amortisation period, plus annual support."""
-    discount = config.org_discount_fraction.get(product.vendor, 0.0)
+    discount = config.contract_discount_fraction.get(product.vendor, 0.0)
     net_licence = product.licence_usd * (1 - discount)
     lines: list[CostLine] = []
     if not owned:
         months = config.amortise_perpetual_months
-        lines.append(licence_line(
-            product_id, product, f"{product.label} licence, spread over {months} months",
-            processors, "Processor licences", net_licence / months, f"perpetual/{months}mo",
-        ))
+        lines.append(
+            licence_line(
+                product_id,
+                product,
+                f"{product.label} licence, spread over {months} months",
+                processors,
+                "Processor licences",
+                net_licence / months,
+                f"perpetual/{months}mo",
+            )
+        )
     monthly_support = net_licence * product.annual_support_fraction / MONTHS_PER_YEAR
-    lines.append(licence_line(
-        product_id, product, f"{product.label} support ({product.annual_support_fraction:.0%} a year)",
-        processors, "Processor licences", monthly_support, "annual support",
-    ))
+    lines.append(
+        licence_line(
+            product_id,
+            product,
+            f"{product.label} support ({product.annual_support_fraction:.0%} a year)",
+            processors,
+            "Processor licences",
+            monthly_support,
+            "annual support",
+        )
+    )
     return lines
 
 
 def subscription_lines(product_id: str, product: LicenceProduct, packs: int, config: LicensingConfig) -> list[CostLine]:
     """Yearly core-pack subscription as a monthly line."""
-    discount = config.org_discount_fraction.get(product.vendor, 0.0)
+    discount = config.contract_discount_fraction.get(product.vendor, 0.0)
     monthly_per_pack = product.subscription_usd_per_year * (1 - discount) / MONTHS_PER_YEAR
-    return [licence_line(
-        product_id, product, f"{product.label}, {product.cores_per_pack}-core packs",
-        packs, "core packs", monthly_per_pack, "subscription",
-    )]
+    return [
+        licence_line(
+            product_id,
+            product,
+            f"{product.label}, {product.cores_per_pack}-core packs",
+            packs,
+            "core packs",
+            monthly_per_pack,
+            "subscription",
+        )
+    ]
 
 
 def processor_count(service: ServiceEntry, sizing: SizingResult, config: LicensingConfig) -> int:
@@ -113,11 +140,11 @@ def core_pack_count(service: ServiceEntry, sizing: SizingResult, product: Licenc
 
 def licence_notes(product: LicenceProduct, owned: bool, sizing: SizingResult, config: LicensingConfig) -> list[str]:
     """What the reader should know: list price, ownership, verification, edition limits."""
-    notes = [f"{product.label} at vendor list price (USD) less the org discount in licensing.yaml; check against your contract."]
+    notes = [f"{product.label} at vendor list price (USD) less the contract discount in licensing.yaml; check against your contract."]
     if owned:
         notes.append(f"Existing {product.vendor.title()} licences assumed (eco.licenses): no purchase, support continues.")
     if not product.verified or (product.metric == "processor" and not config.cloud_counting_verified):
-        notes.append("Licence figures are pending verification against the vendor's own price list (OPEN_QUESTIONS).")
+        notes.append("Licence figures are pending verification against the vendor's own price list.")
     if product.max_vcpus_per_instance and instance_vcpus(sizing) > product.max_vcpus_per_instance:
         notes.append(f"{product.label} is limited to {product.max_vcpus_per_instance} vCPUs per instance.")
     return notes

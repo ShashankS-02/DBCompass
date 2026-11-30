@@ -45,9 +45,7 @@ def test_every_entry_has_verification_metadata(services_by_id: dict[str, Service
         ("azure.managed_redis", "multi_az", 99.99),
     ],
 )
-def test_verified_slas(
-    services_by_id: dict[str, ServiceEntry], service_id: str, topology: str, expected_sla: float
-) -> None:
+def test_verified_slas(services_by_id: dict[str, ServiceEntry], service_id: str, topology: str, expected_sla: float) -> None:
     service = services_by_id[service_id]
 
     assert getattr(service.sla_by_topology, topology) == expected_sla

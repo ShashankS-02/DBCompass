@@ -1,6 +1,6 @@
 # Instance size ladders, instance families and storage tiers used by engine/sizer.py.
 # Draft values for DBA review. EBS gp3 / io2 Block Express limits were checked on 2026-11-07
-# (ebs-volume-types page); the rest are drafts. RDS may cap gp3 lower than EBS (OPEN_QUESTIONS).
+# (ebs-volume-types page); the rest are drafts. RDS may cap gp3 lower than EBS.
 version: 1
 last_verified: 2026-11-07
 source_urls:
@@ -147,7 +147,7 @@ storage_tiers:
   premium_ssd_v2: {csp: azure, max_iops: 80000, max_throughput_mbps: 1200, relative_cost: 1.0}
   ultra_disk: {csp: azure, max_iops: 400000, max_throughput_mbps: 10000, relative_cost: 3.0}
 
-# Where meeting a higher SLA needs a specific edition or deployment option (OPEN_QUESTIONS #18).
+# Where meeting a higher SLA needs a specific edition or deployment option.
 edition_requirements:
   - {service_pattern: "gcp.cloudsql_*", above_sla: 99.95, edition: "Enterprise Plus edition with HA"}
   - {service_pattern: "aws.opensearch", above_sla: 99.9, edition: "Multi-AZ with Standby"}

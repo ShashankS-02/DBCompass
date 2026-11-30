@@ -59,10 +59,17 @@ def build_phases(values: dict[str, Any], method: MethodChoice, refactor_days: fl
             continue
         order += 1
         days = spec.base_days + extra_days(spec, values, method, refactor_days)
-        phases.append(Phase(
-            order=order, id=spec.id, name=spec.name, owner_role=spec.owner_role, duration_days=round(days, 1),
-            tasks=phase_tasks(spec, method.homogeneous), go_no_go=list(spec.go_no_go),
-        ))
+        phases.append(
+            Phase(
+                order=order,
+                id=spec.id,
+                name=spec.name,
+                owner_role=spec.owner_role,
+                duration_days=round(days, 1),
+                tasks=phase_tasks(spec, method.homogeneous),
+                go_no_go=list(spec.go_no_go),
+            )
+        )
     return phases
 
 

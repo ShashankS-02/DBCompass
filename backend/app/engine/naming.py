@@ -5,9 +5,9 @@ from app.models.knowledge import ServiceEntry
 
 
 def engine_label(engine: str, knowledge: KnowledgeBundle) -> str:
-    """The org's label for an engine, falling back to the id."""
-    if knowledge.org_support is not None:
-        entry = knowledge.org_support.engines.get(engine)
+    """The catalog label for an engine, falling back to the id."""
+    if knowledge.engine_catalog is not None:
+        entry = knowledge.engine_catalog.engines.get(engine)
         if entry is not None:
             return entry.label
     return engine

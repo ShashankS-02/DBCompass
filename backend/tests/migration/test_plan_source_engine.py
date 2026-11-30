@@ -2,7 +2,7 @@
 
 from fastapi.testclient import TestClient
 
-from app.auth.entra import get_current_user
+from app.auth.workspace import get_current_user
 from app.main import app
 
 NEW_APP = {"app.tier": "tier_2", "data.shape": ["relational"], "wl.peak_tps": 300}

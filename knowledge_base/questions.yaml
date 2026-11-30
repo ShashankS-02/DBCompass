@@ -70,17 +70,17 @@ sections:
         quick: true
         why: Vendor-built applications are tied to the databases the vendor certifies and may need vendor help to migrate.
         options:
-          - {value: internal, label: Internal team}
+          - {value: internal, label: Our own team}
           - {value: vendor, label: A vendor (bought or built for us)}
       - id: app.vendor_name
         label: Vendor name
         type: text
         required_when: {field: app.origin, equals: vendor}
-        why: Names the vendor in the plan and the justification packet. Required for a vendor application.
+        why: Names the vendor in the migration plan. Required for a vendor application.
       - id: app.vendor_certified_db
         label: Database the vendor certifies or built the application for
         type: engine_version
-        why: A vendor-certified engine is strongly favoured and counts as evidence in a justification.
+        why: A vendor-certified engine is strongly favoured in the ranking.
         options: *engine_options
       - id: app.vendor_migration_support
         label: Will the vendor support the migration?
@@ -699,7 +699,7 @@ sections:
           - {value: azure, label: Azure}
           - {value: no_preference, label: No preference}
       - id: pref.csp_mandated
-        label: Is the provider mandated by the organisation?
+        label: Is the provider mandated (company policy or contract)?
         type: boolean
         why: Turns the preference into a hard filter.
       - id: pref.lock_in

@@ -149,7 +149,7 @@ rules:
     effects:
       exclude_where:
         - {field: csp, op: ne, value_from: pref.csp}
-    message: "Cloud provider is mandated by the organisation."
+    message: "Cloud provider is mandated (company policy or contract)."
 
   - id: R-EXCL-001
     scope: all_components

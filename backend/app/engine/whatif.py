@@ -1,4 +1,4 @@
-"""What-if (docs/01 results item 6): re-run the engine with changed inputs and say what changed.
+"""What-if: re-run the engine with changed inputs and say what changed.
 
 The diff is deterministic: rank moves, newly filtered services and rules that started or stopped
 firing come straight from the two traces. Nothing is stored.
@@ -43,18 +43,26 @@ def changed_fields(base: RequirementsInput, merged: RequirementsInput, vocabular
     for field_id in sorted(set(base.answers) | set(merged.answers)):
         if base.answers.get(field_id) != merged.answers.get(field_id):
             question = vocabulary.questions.get(field_id)
-            changes.append(FieldChange(
-                field_id=field_id, label=question.label if question else field_id,
-                before=shown_value(field_id, base.answers, vocabulary), after=shown_value(field_id, merged.answers, vocabulary),
-            ))
+            changes.append(
+                FieldChange(
+                    field_id=field_id,
+                    label=question.label if question else field_id,
+                    before=shown_value(field_id, base.answers, vocabulary),
+                    after=shown_value(field_id, merged.answers, vocabulary),
+                )
+            )
     for slider_id in sorted(set(base.priorities) | set(merged.priorities)):
         before = base.priorities.get(slider_id)
         after = merged.priorities.get(slider_id)
         if before != after:
-            changes.append(FieldChange(
-                field_id=f"priority.{slider_id}", label=f"{slider_id.title()} priority",
-                before="default" if before is None else str(before), after="default" if after is None else str(after),
-            ))
+            changes.append(
+                FieldChange(
+                    field_id=f"priority.{slider_id}",
+                    label=f"{slider_id.title()} priority",
+                    before="default" if before is None else str(before),
+                    after="default" if after is None else str(after),
+                )
+            )
     return changes
 
 
@@ -74,11 +82,16 @@ def rank_moves(before: list[Recommendation], after: list[Recommendation]) -> lis
     for key in ordered_keys:
         old = before_by_key.get(key)
         new = after_by_key.get(key)
-        moves.append(RankMove(
-            option=key[0], csp=key[1],
-            before_rank=old.rank if old else None, after_rank=new.rank if new else None,
-            before_score=old.total_score if old else None, after_score=new.total_score if new else None,
-        ))
+        moves.append(
+            RankMove(
+                option=key[0],
+                csp=key[1],
+                before_rank=old.rank if old else None,
+                after_rank=new.rank if new else None,
+                before_score=old.total_score if old else None,
+                after_score=new.total_score if new else None,
+            )
+        )
     return moves
 
 

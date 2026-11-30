@@ -7,7 +7,7 @@ CDC is feasible when the daily change rate stays below cdc_max_share of the dail
 
 from typing import Any
 
-from app.models.migration import MethodChoice, MethodId, PlannerSettings, MigrationKnowledge
+from app.models.migration import MethodChoice, MethodId, MigrationKnowledge, PlannerSettings
 
 MEGABITS_PER_GB = 8 * 1024
 SECONDS_PER_HOUR = 3600
@@ -49,7 +49,10 @@ def pick_method(homogeneous: bool, hours: float | None, values: dict[str, Any], 
     """(method, reason) following the doc 07 method table."""
     size_gb = values.get("mig.size_gb")
     if hours is not None and hours > settings.offline_device_threshold_hours:
-        return "offline_device", f"{hours:,.0f} hours over the network is more than {settings.offline_device_threshold_hours:g}; seed by device and catch up with CDC."
+        return (
+            "offline_device",
+            f"{hours:,.0f} hours over the network is more than {settings.offline_device_threshold_hours:g}; seed by device and catch up with CDC.",
+        )
     if fits_offline_window(hours, values.get("mig.downtime_minutes"), settings):
         if homogeneous and size_gb and size_gb > settings.offline_logical_max_gb:
             return "offline_physical", "Same engine, large database, and the copy fits inside the allowed downtime."
@@ -68,8 +71,12 @@ def choose_method(homogeneous: bool, values: dict[str, Any], knowledge: Migratio
     if hours is None:
         reason += " Size or bandwidth unknown, so transfer time was not estimated."
     return MethodChoice(
-        method=method, label=knowledge.methods[method].label, reason=reason, homogeneous=homogeneous,
-        transfer_hours=hours, daily_capacity_gb=capacity,
+        method=method,
+        label=knowledge.methods[method].label,
+        reason=reason,
+        homogeneous=homogeneous,
+        transfer_hours=hours,
+        daily_capacity_gb=capacity,
         cdc_feasible=cdc_feasible(values.get("mig.change_rate_gb_day"), capacity, settings),
         needs_offline_device=method == "offline_device",
     )

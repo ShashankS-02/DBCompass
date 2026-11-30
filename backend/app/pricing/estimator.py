@@ -123,7 +123,12 @@ class LineContext:
 
 
 def add_line(
-    line_context: LineContext, component_id: str, dims: dict[str, str], quantity: float, unit: str, term: Term,
+    line_context: LineContext,
+    component_id: str,
+    dims: dict[str, str],
+    quantity: float,
+    unit: str,
+    term: Term,
     description: str | None = None,
 ) -> None:
     """Look the price up (falling back to on-demand) and append a line, or record what is missing."""
@@ -139,9 +144,15 @@ def add_line(
         return
     line_context.lines.append(
         CostLine(
-            component=component_id.split(".")[0], description=description or price.description, quantity=round(quantity, 4),
-            unit=unit, unit_usd=price.usd, monthly_usd=round(quantity * price.usd, 2),
-            sku=price.sku, region=price.region, term=price.term,
+            component=component_id.split(".")[0],
+            description=description or price.description,
+            quantity=round(quantity, 4),
+            unit=unit,
+            unit_usd=price.usd,
+            monthly_usd=round(quantity * price.usd, 2),
+            sku=price.sku,
+            region=price.region,
+            term=price.term,
         )
     )
 
@@ -290,9 +301,7 @@ def environment_multiplier(values: dict[str, Any], sizing: SizingResult, config:
     return total or 1.0
 
 
-def estimate(
-    service: ServiceEntry, sizing: SizingResult, values: dict[str, Any], tier_name: str, context: PricingContext
-) -> CostEstimate:
+def estimate(service: ServiceEntry, sizing: SizingResult, values: dict[str, Any], tier_name: str, context: PricingContext) -> CostEstimate:
     """One tier's monthly estimate for one service (sizing must already reflect the tier)."""
     tier = context.config.tiers[tier_name]
     pricing = context.config.services.get(service.id)
@@ -316,7 +325,13 @@ def estimate(
     subtotal = sum(line.monthly_usd for line in line_context.lines)
     notes = line_context.notes + ([pricing.note] if pricing.note else [])
     return CostEstimate(
-        tier=tier_name, label=tier.label, monthly_usd=round(subtotal * multiplier, 2), lines=line_context.lines,
-        environment_multiplier=multiplier, complete=core_complete,
-        missing=line_context.missing, notes=notes, components=summarise_components(line_context, multiplier),
+        tier=tier_name,
+        label=tier.label,
+        monthly_usd=round(subtotal * multiplier, 2),
+        lines=line_context.lines,
+        environment_multiplier=multiplier,
+        complete=core_complete,
+        missing=line_context.missing,
+        notes=notes,
+        components=summarise_components(line_context, multiplier),
     )

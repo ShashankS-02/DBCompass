@@ -13,32 +13,35 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel
 
+from app.config import get_settings
 from app.engine.defaults import OWNED_LICENCE_OPTION_BY_ENGINE
 from app.engine.setup_guide import BUILT_IN_PLACEHOLDERS, placeholders
-from app.config import get_settings
-from app.knowledge.catalog import AnswerError, validate_answer
+from app.knowledge.catalog import CURRENCIES, AnswerError, validate_answer
 from app.knowledge.loader import (
+    CURRENCIES_FILE,
+    ENGINE_CATALOG_FILE,
     ENGINE_FEATURES_FILE,
-    SERVICE_MODELS_FILE,
-    SETUP_GUIDE_FILE,
     EXPLAINER_FILE,
-    ORG_SUPPORT_FILE,
-    JUSTIFICATION_FILE,
+    HARDWARE_FILE,
     LICENSING_FILE,
     MIGRATION_FILE,
-    HARDWARE_FILE,
     PRICING_FILE,
     QUESTIONS_FILE,
     REGIONS_FILE,
     RULES_FILE,
     SCORING_FILE,
+    SERVICE_MODELS_FILE,
     SERVICES_DIR,
+    SETUP_GUIDE_FILE,
     SIZING_FILE,
     KnowledgeBaseError,
     load_model,
     load_question_catalog_from,
     load_services_from,
 )
+from app.models.currency import CurrencyConfig
+from app.models.explain import ExplainerConfig
+from app.models.intake import EngineCatalogConfig, EngineFeaturesConfig
 from app.models.knowledge import (
     Condition,
     Engine,
@@ -48,16 +51,13 @@ from app.models.knowledge import (
     ScoringConfig,
     ServiceEntry,
     ServiceModels,
-    SetupGuideConfig,
     ServicePredicate,
+    SetupGuideConfig,
     SizingConstants,
 )
-from app.models.pricing import PricingConfig
-from app.models.explain import ExplainerConfig
-from app.models.intake import EngineFeaturesConfig, OrgSupportConfig
-from app.models.justification import JustificationConfig
 from app.models.licensing import LicensingConfig
 from app.models.migration import MigrationKnowledge
+from app.models.pricing import PricingConfig
 from app.models.questions import QuestionCatalog
 
 logger = logging.getLogger(__name__)
@@ -436,12 +436,14 @@ def check_licensing(licensing: LicensingConfig, services: dict[Path, ServiceEntr
 PLAN_FACT_PREFIX = "plan."
 
 
-def check_justification(config: JustificationConfig, catalog: QuestionCatalog) -> list[str]:
-    """Reason conditions use real requirement fields and option values."""
+def check_currencies(config: CurrencyConfig) -> list[str]:
+    """The budget question accepts exactly the currencies listed in currencies.yaml, USD at rate 1."""
     problems: list[str] = []
-    for reason_id, reason in config.reasons.items():
-        for condition in reason.verify + reason.contradict:
-            problems.extend(check_condition(f"justification.{reason_id}", condition, catalog))
+    if set(config.currencies) != set(CURRENCIES):
+        problems.append(f"currencies.yaml: currencies {sorted(config.currencies)} differ from the accepted budget currencies {sorted(CURRENCIES)}")
+    usd = config.currencies.get("usd")
+    if usd is None or usd.per_usd != 1.0:
+        problems.append("currencies.yaml: usd must be listed with per_usd 1.0")
     return problems
 
 
@@ -459,28 +461,28 @@ def check_migration(migration: MigrationKnowledge, catalog: QuestionCatalog) -> 
     return problems
 
 
-def check_catalog_against_support_list(org_support: OrgSupportConfig, services: dict[Path, ServiceEntry]) -> list[str]:
+def check_catalog_against_support_list(engine_catalog: EngineCatalogConfig, services: dict[Path, ServiceEntry]) -> list[str]:
     """Every target service runs a supported engine, unless it is a declared special-purpose service (M9)."""
     problems: list[str] = []
     for path, service in services.items():
         if service.special_case is not None:
             continue
         for engine in service.engines:
-            if not org_support.is_target_supported(engine):
-                problems.append(f"{path.name}: engine '{engine}' is not a supported target in org_support.yaml and the service has no special_case")
+            if not engine_catalog.is_target_supported(engine):
+                problems.append(f"{path.name}: engine '{engine}' is not a supported target in engines.yaml and the service has no special_case")
     return problems
 
 
-def check_intake(org_support: OrgSupportConfig, features: EngineFeaturesConfig, catalog: QuestionCatalog) -> list[str]:
+def check_intake(engine_catalog: EngineCatalogConfig, features: EngineFeaturesConfig, catalog: QuestionCatalog) -> list[str]:
     """Support-list engines and special-case conditions are catalog entries; every checklist feature is a data.special_features option."""
     problems: list[str] = []
     engines = {option.value for option in catalog.engine_options}
-    for engine in org_support.engines:
+    for engine in engine_catalog.engines:
         if engine not in engines:
-            problems.append(f"org_support.yaml: '{engine}' is not a catalog engine")
-    for kind, rule in org_support.special_cases.items():
+            problems.append(f"engines.yaml: '{engine}' is not a catalog engine")
+    for kind, rule in engine_catalog.special_cases.items():
         for condition in rule.primary_when:
-            problems += check_condition(f"org_support.yaml special_cases.{kind}", condition, catalog)
+            problems += check_condition(f"engines.yaml special_cases.{kind}", condition, catalog)
     feature_options = set(catalog.questions_by_id()["data.special_features"].option_values())
     for engine, feature_list in features.engines.items():
         if engine not in engines:
@@ -511,9 +513,9 @@ def run_all_checks(kb_dir: Path) -> list[str]:
         pricing = load_model(kb_dir / PRICING_FILE, PricingConfig)
         licensing = load_model(kb_dir / LICENSING_FILE, LicensingConfig)
         migration = load_model(kb_dir / MIGRATION_FILE, MigrationKnowledge)
-        justification = load_model(kb_dir / JUSTIFICATION_FILE, JustificationConfig)
+        currencies = load_model(kb_dir / CURRENCIES_FILE, CurrencyConfig)
         load_model(kb_dir / EXPLAINER_FILE, ExplainerConfig)
-        org_support = load_model(kb_dir / ORG_SUPPORT_FILE, OrgSupportConfig)
+        engine_catalog = load_model(kb_dir / ENGINE_CATALOG_FILE, EngineCatalogConfig)
         engine_features = load_model(kb_dir / ENGINE_FEATURES_FILE, EngineFeaturesConfig)
         service_models = load_model(kb_dir / SERVICE_MODELS_FILE, ServiceModels)
         setup_guide = load_model(kb_dir / SETUP_GUIDE_FILE, SetupGuideConfig)
@@ -533,9 +535,9 @@ def run_all_checks(kb_dir: Path) -> list[str]:
     problems.extend(check_pricing_specs(pricing, services, regions, catalog))
     problems.extend(check_licensing(licensing, services, catalog))
     problems.extend(check_migration(migration, catalog))
-    problems.extend(check_justification(justification, catalog))
-    problems.extend(check_intake(org_support, engine_features, catalog))
-    problems.extend(check_catalog_against_support_list(org_support, services))
+    problems.extend(check_currencies(currencies))
+    problems.extend(check_intake(engine_catalog, engine_features, catalog))
+    problems.extend(check_catalog_against_support_list(engine_catalog, services))
     problems.extend(check_service_models(service_models, services))
     problems.extend(check_setup_guide(setup_guide, services, catalog))
     return problems
@@ -595,6 +597,7 @@ def main() -> int:
         return 1
     logger.info("Knowledge base check passed: %s", kb_dir)
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())

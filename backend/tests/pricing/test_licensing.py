@@ -11,9 +11,20 @@ SERVICES = {service.id: service for service in get_services()}
 
 def sizing(engine: str, vcpu: int, nodes: int = 1) -> SizingResult:
     return SizingResult(
-        vcpu=vcpu, memory_gb=vcpu * 8, iops=3000, instance_class="x", instance_vcpu=vcpu, storage_tier="gp3",
-        topology="multi_az" if nodes > 1 else "single_az", ha_topology="x", replicas=0, standby=nodes - 1,
-        node_count=nodes, engine=engine, relative_cost_units=1, notes=[],
+        vcpu=vcpu,
+        memory_gb=vcpu * 8,
+        iops=3000,
+        instance_class="x",
+        instance_vcpu=vcpu,
+        storage_tier="gp3",
+        topology="multi_az" if nodes > 1 else "single_az",
+        ha_topology="x",
+        replicas=0,
+        standby=nodes - 1,
+        node_count=nodes,
+        engine=engine,
+        relative_cost_units=1,
+        notes=[],
     )
 
 
@@ -36,7 +47,7 @@ def test_owned_oracle_licences_keep_support_only() -> None:
 
 def test_org_discount_reduces_every_line() -> None:
     config = get_licensing_config()
-    discounted = config.model_copy(update={"org_discount_fraction": {"oracle": 0.5, "microsoft": 0.0}})
+    discounted = config.model_copy(update={"contract_discount_fraction": {"oracle": 0.5, "microsoft": 0.0}})
     full = licence_cost(SERVICES["aws.rds_oracle"], sizing("oracle", 8), {}, config).monthly_usd
     half = licence_cost(SERVICES["aws.rds_oracle"], sizing("oracle", 8), {}, discounted).monthly_usd
     assert half == pytest.approx(full / 2, abs=0.05)
@@ -51,7 +62,15 @@ def test_sql_server_on_vm_uses_core_pack_subscription_with_minimum() -> None:
     assert cost.monthly_usd == pytest.approx(packs * product.subscription_usd_per_year / 12, abs=0.05)
 
 
-@pytest.mark.parametrize(("service_id", "engine"), [("aws.rds_sqlserver", "sql_server"), ("azure.sql_managed_instance", "sql_server"), ("aws.ec2_self_managed", "postgresql"), ("aws.aurora_postgresql", "postgresql")])
+@pytest.mark.parametrize(
+    ("service_id", "engine"),
+    [
+        ("aws.rds_sqlserver", "sql_server"),
+        ("azure.sql_managed_instance", "sql_server"),
+        ("aws.ec2_self_managed", "postgresql"),
+        ("aws.aurora_postgresql", "postgresql"),
+    ],
+)
 def test_no_licence_lines_when_price_includes_it_or_engine_is_open(service_id: str, engine: str) -> None:
     assert licence_cost(SERVICES[service_id], sizing(engine, 8), {}, get_licensing_config()).lines == []
 

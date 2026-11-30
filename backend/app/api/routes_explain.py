@@ -5,7 +5,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.auth.entra import get_current_user
+from app.auth.workspace import get_current_user
 from app.config import Settings, get_settings
 from app.db.assessments import load_assessment
 from app.db.explanations import load_explanation, save_explanation

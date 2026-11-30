@@ -9,9 +9,7 @@ from app.models.questions import PrioritySlider
 def make_sliders() -> list[PrioritySlider]:
     sliders = []
     for slider_id, dimension in [("speed", "performance"), ("price", "cost")]:
-        sliders.append(
-            PrioritySlider(id=slider_id, label=slider_id, dimension=dimension, default=50, description="")
-        )
+        sliders.append(PrioritySlider(id=slider_id, label=slider_id, dimension=dimension, default=50, description=""))
     return sliders
 
 

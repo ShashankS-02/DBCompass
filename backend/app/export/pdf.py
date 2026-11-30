@@ -3,18 +3,19 @@
 from io import BytesIO
 from xml.sax.saxutils import escape
 
+from reportlab.graphics.charts.barcharts import VerticalBarChart
+from reportlab.graphics.charts.legends import Legend
+from reportlab.graphics.charts.spider import SpiderChart
+from reportlab.graphics.shapes import Drawing, String
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import ListFlowable, ListItem, Paragraph as PdfParagraph, SimpleDocTemplate, Spacer, Table as PdfTable, TableStyle
+from reportlab.platypus import ListFlowable, ListItem, SimpleDocTemplate, Spacer, TableStyle
+from reportlab.platypus import Paragraph as PdfParagraph
+from reportlab.platypus import Table as PdfTable
 from reportlab.platypus.flowables import Flowable
-
-from reportlab.graphics.charts.barcharts import VerticalBarChart
-from reportlab.graphics.charts.legends import Legend
-from reportlab.graphics.charts.spider import SpiderChart
-from reportlab.graphics.shapes import Drawing, String
 
 from app.export.document import Bullets, Chart, DesignDocument, Heading, Paragraph, Table
 
@@ -33,8 +34,20 @@ LEGEND_ROW_HEIGHT = 12
 
 # Helvetica covers Latin-1 only; these characters are written out instead.
 REPLACEMENTS = {
-    "→": "->", "←": "<-", "–": "-", "—": "-", "≤": "<=", "≥": ">=", "×": "x",
-    "₹": "INR ", "…": "...", "‘": "'", "’": "'", "“": '"', "”": '"', "•": "-",
+    "→": "->",
+    "←": "<-",
+    "–": "-",
+    "—": "-",
+    "≤": "<=",
+    "≥": ">=",
+    "×": "x",
+    "₹": "INR ",
+    "…": "...",
+    "‘": "'",
+    "’": "'",
+    "“": '"',
+    "”": '"',
+    "•": "-",
 }
 
 
@@ -238,8 +251,14 @@ def render_pdf(document: DesignDocument) -> bytes:
     """The document as PDF bytes."""
     buffer = BytesIO()
     template = SimpleDocTemplate(
-        buffer, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm, topMargin=16 * mm, bottomMargin=18 * mm,
-        title=latin1(document.title), author="DBCompass",
+        buffer,
+        pagesize=A4,
+        leftMargin=16 * mm,
+        rightMargin=16 * mm,
+        topMargin=16 * mm,
+        bottomMargin=18 * mm,
+        title=latin1(document.title),
+        author="DBCompass",
     )
     styles = build_styles()
     story: list[Flowable] = [PdfParagraph(markup(document.title), styles["title"]), Spacer(1, 4)]

@@ -5,7 +5,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from app.auth.entra import get_current_user
+from app.auth.workspace import get_current_user
 from app.config import get_settings
 from app.models.common import CurrentUser
 

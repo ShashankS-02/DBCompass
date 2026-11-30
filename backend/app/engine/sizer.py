@@ -1,6 +1,6 @@
 """Size one service for the workload (docs/05 §4): resources, instance, storage, HA layout.
 
-Also produces relative cost units, the stand-in for price until M4 (OPEN_QUESTIONS #21).
+Also produces relative cost units, the stand-in for price until M4.
 """
 
 import math
@@ -127,10 +127,7 @@ def required_resources(
     memory_gb = values.get("hw.memory_gb") or data_in_memory_gb * sizing.memory.memory_multiplier
     if holds_full_dataset:
         vcpu = max(vcpu, math.ceil(memory_gb / GB_PER_VCPU_IN_MEMORY))
-    per_txn_iops = (
-        sizing.iops.reads_per_txn * sizing.iops.cache_miss_ratio
-        + sizing.iops.writes_per_txn * sizing.iops.write_amplification
-    )
+    per_txn_iops = sizing.iops.reads_per_txn * sizing.iops.cache_miss_ratio + sizing.iops.writes_per_txn * sizing.iops.write_amplification
     iops = values.get("hw.iops") or math.ceil(peak_tps * per_txn_iops)
     return max(int(vcpu), MIN_VCPU), round(max(memory_gb, MIN_MEMORY_GB), 1), int(iops)
 
@@ -267,13 +264,7 @@ def relative_cost_units(service: ServiceEntry, engine: str, vcpu: int, node_coun
         if fnmatch(service.id, pattern):
             service_factor = factor
             break
-    units = (
-        vcpu
-        * cost.license_multiplier.get(engine, 1.0)
-        * cost.deployment_factor.get(service.deployment, 1.0)
-        * service_factor
-        * node_count
-    )
+    units = vcpu * cost.license_multiplier.get(engine, 1.0) * cost.deployment_factor.get(service.deployment, 1.0) * service_factor * node_count
     return round(units, 2)
 
 

@@ -13,7 +13,7 @@ from app.models.requirements import FieldError
 MAX_TEXT_LENGTH = 200
 MAX_VERSION_LENGTH = 40
 MAX_LIST_ITEMS = 100
-CURRENCIES = ("usd", "inr")
+CURRENCIES = ("usd", "eur", "gbp", "inr", "jpy", "aud", "cad", "sgd")  # must match knowledge_base/currencies.yaml
 
 
 class AnswerError(ValueError):
@@ -158,9 +158,7 @@ def validate_answer(question: Question, raw_value: Any) -> Any:
     return VALIDATORS[question.type](question, raw_value)
 
 
-def validate_answers(
-    catalog: QuestionCatalog, answers: dict[str, Any], migrating: bool
-) -> tuple[dict[str, Any], list[FieldError], list[str]]:
+def validate_answers(catalog: QuestionCatalog, answers: dict[str, Any], migrating: bool) -> tuple[dict[str, Any], list[FieldError], list[str]]:
     """Validate all answers.
 
     Returns (normalised answers without empty values, errors, ignored field ids).
@@ -208,9 +206,7 @@ def missing_conditional_answers(catalog: QuestionCatalog, answers: dict[str, Any
     return errors
 
 
-def validate_priorities(
-    catalog: QuestionCatalog, priorities: dict[str, int]
-) -> tuple[dict[str, int], list[FieldError]]:
+def validate_priorities(catalog: QuestionCatalog, priorities: dict[str, int]) -> tuple[dict[str, int], list[FieldError]]:
     """Check slider values (0–100) and fill missing sliders with their defaults."""
     normalised_priorities: dict[str, int] = {}
     errors: list[FieldError] = []

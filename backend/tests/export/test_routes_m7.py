@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import routes_explain
-from app.auth.entra import get_current_user
+from app.auth.workspace import get_current_user
 from app.explain.facts import CSP_LABELS
 from app.export.pdf import latin1
 from app.main import app
@@ -16,9 +16,18 @@ from tests.explain.helpers import ScriptedClient
 
 WEB_APP = {"app.tier": "tier_1", "data.shape": ["relational"], "wl.peak_tps": 800}
 ORACLE_APP = {
-    "app.tier": "tier_1", "data.shape": ["relational"], "wl.peak_tps": 1500, "vol.current_gb": 800, "tx.consistency": "strong",
-    "data.proc_code": "heavy", "mig.source_engine": {"engine": "oracle", "version": "19c"}, "mig.source_platform": "on_prem",
-    "mig.size_gb": 800, "mig.bandwidth_mbps": 1000, "mig.downtime_minutes": 60, "eco.licenses": ["oracle_byol"],
+    "app.tier": "tier_1",
+    "data.shape": ["relational"],
+    "wl.peak_tps": 1500,
+    "vol.current_gb": 800,
+    "tx.consistency": "strong",
+    "data.proc_code": "heavy",
+    "mig.source_engine": {"engine": "oracle", "version": "19c"},
+    "mig.source_platform": "on_prem",
+    "mig.size_gb": 800,
+    "mig.bandwidth_mbps": 1000,
+    "mig.downtime_minutes": 60,
+    "eco.licenses": ["oracle_byol"],
 }
 
 
@@ -38,7 +47,7 @@ def create(client: TestClient, answers: dict, migrating: bool = False) -> dict:
 
 
 def as_other_user() -> None:
-    app.dependency_overrides[get_current_user] = lambda: CurrentUser(user_id="other", name="Other", email=None, roles=["user"], auth_mode="entra")
+    app.dependency_overrides[get_current_user] = lambda: CurrentUser(user_id="other", name="Other", auth_mode="workspace")
 
 
 def test_whatif_ten_times_traffic_reranks_and_is_not_stored(client: TestClient) -> None:
@@ -65,7 +74,7 @@ def test_whatif_clears_answers_changes_priorities_and_validates(client: TestClie
     assert labels == ["wl.peak_tps", "priority.cost"]
     assert client.post(f"/api/assessments/{base['id']}/whatif", json={"answers": {"ha.sla": "sla_100"}}).status_code == 422
     as_other_user()
-    assert client.post(f"/api/assessments/{base['id']}/whatif", json={}).status_code == 404
+    assert client.post(f"/api/assessments/{base['id']}/whatif", json={}).status_code == 200  # shared by link
 
 
 def test_rule_based_explanation_is_not_saved(client: TestClient, llm: dict) -> None:
@@ -89,7 +98,7 @@ def test_llm_explanation_is_saved_and_reused_until_refresh(client: TestClient, l
     refreshed = client.post(f"/api/assessments/{base['id']}/explanation?refresh=true").json()
     assert refreshed["generated_at"] != first["generated_at"] and len(llm["client"].calls) == 2
     as_other_user()
-    assert client.get(f"/api/assessments/{base['id']}/explanation").status_code == 404
+    assert client.get(f"/api/assessments/{base['id']}/explanation").status_code == 200  # shared by link
 
 
 def test_ask_without_llm_is_declined_and_input_is_validated(client: TestClient, llm: dict) -> None:
@@ -108,8 +117,16 @@ def test_export_markdown_includes_every_section_and_the_migration_plan(client: T
     assert response.status_code == 200 and response.headers["content-type"].startswith("text/markdown")
     assert response.headers["content-disposition"] == f'attachment; filename="dbcompass-design-{base["id"][:8]}.md"'
     text = response.text
-    for heading in ["## 1. Summary", "## 2. Requirements", "## 3. Recommended options", "## 4. Explanation",
-                    "## 5. Services ruled out", "## 6. Migration plan", "## 7. Prices and sources", "## Appendix: rule trace"]:
+    for heading in [
+        "## 1. Summary",
+        "## 2. Requirements",
+        "## 3. Recommended options",
+        "## 4. Explanation",
+        "## 5. Services ruled out",
+        "## 6. Migration plan",
+        "## 7. Prices and sources",
+        "## Appendix: rule trace",
+    ]:
         assert heading in text
     assert "Built from the rule trace." in text
     assert "Source engine and version | Oracle 19c | answered" in text
@@ -123,7 +140,7 @@ def test_export_pdf_is_a_real_pdf_and_access_is_checked(client: TestClient, llm:
     assert response.content.startswith(b"%PDF") and b"/Type /Page" in response.content
     assert client.get(f"/api/assessments/{base['id']}/export?format=docx").status_code == 422
     as_other_user()
-    assert client.get(f"/api/assessments/{base['id']}/export?format=pdf").status_code == 404
+    assert client.get(f"/api/assessments/{base['id']}/export?format=pdf").status_code == 200  # shared by link
 
 
 def test_pdf_text_is_reduced_to_latin1() -> None:

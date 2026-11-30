@@ -10,6 +10,10 @@ import yaml
 from pydantic import BaseModel
 
 from app.config import get_settings
+from app.models.catalog import SampleSet
+from app.models.currency import CurrencyConfig
+from app.models.explain import ExplainerConfig
+from app.models.intake import EngineCatalogConfig, EngineFeaturesConfig
 from app.models.knowledge import (
     HardwareProfiles,
     RegionCatalog,
@@ -20,14 +24,11 @@ from app.models.knowledge import (
     SetupGuideConfig,
     SizingConstants,
 )
-from app.models.explain import ExplainerConfig
-from app.models.intake import EngineFeaturesConfig, OrgSupportConfig
-from app.models.justification import JustificationConfig
 from app.models.licensing import LicensingConfig
 from app.models.migration import MigrationKnowledge
 from app.models.pricing import PricingConfig
-from app.pricing.price_cache import PriceIndex, read_snapshots
 from app.models.questions import QuestionCatalog
+from app.pricing.price_cache import PriceIndex, read_snapshots
 
 logger = logging.getLogger(__name__)
 
@@ -40,9 +41,10 @@ HARDWARE_FILE = "hardware_profiles.yaml"
 PRICING_FILE = "pricing.yaml"
 LICENSING_FILE = "licensing.yaml"
 MIGRATION_FILE = "migration_tools.yaml"
-JUSTIFICATION_FILE = "justification.yaml"
+CURRENCIES_FILE = "currencies.yaml"
+SAMPLES_FILE = "samples.yaml"
 EXPLAINER_FILE = "explainer.yaml"
-ORG_SUPPORT_FILE = "org_support.yaml"
+ENGINE_CATALOG_FILE = "engines.yaml"
 ENGINE_FEATURES_FILE = "engine_features.yaml"
 SERVICE_MODELS_FILE = "service_models.yaml"
 SETUP_GUIDE_FILE = "setup_guide.yaml"
@@ -129,7 +131,6 @@ def get_sizing() -> SizingConstants:
     return load_model(knowledge_base_dir() / SIZING_FILE, SizingConstants)
 
 
-
 @lru_cache
 def get_scoring() -> ScoringConfig:
     """Return the cached scoring tables."""
@@ -161,9 +162,15 @@ def get_migration_knowledge() -> MigrationKnowledge:
 
 
 @lru_cache
-def get_justification_config() -> JustificationConfig:
-    """Return the cached justification gate reasons and thresholds."""
-    return load_model(knowledge_base_dir() / JUSTIFICATION_FILE, JustificationConfig)
+def get_samples() -> SampleSet:
+    """Return the cached one-click sample scenarios."""
+    return load_model(knowledge_base_dir() / SAMPLES_FILE, SampleSet)
+
+
+@lru_cache
+def get_currency_config() -> CurrencyConfig:
+    """Return the cached display currencies and their rates."""
+    return load_model(knowledge_base_dir() / CURRENCIES_FILE, CurrencyConfig)
 
 
 @lru_cache
@@ -173,9 +180,9 @@ def get_explainer_config() -> ExplainerConfig:
 
 
 @lru_cache
-def get_org_support() -> OrgSupportConfig:
-    """Return the cached org supported-engine list."""
-    return load_model(knowledge_base_dir() / ORG_SUPPORT_FILE, OrgSupportConfig)
+def get_engine_catalog() -> EngineCatalogConfig:
+    """Return the cached engine catalog (mainstream, supported and legacy engines)."""
+    return load_model(knowledge_base_dir() / ENGINE_CATALOG_FILE, EngineCatalogConfig)
 
 
 @lru_cache
@@ -216,11 +223,10 @@ class KnowledgeBundle:
     pricing: PricingConfig
     prices: PriceIndex
     licensing: LicensingConfig | None = None
-    org_support: OrgSupportConfig | None = None
+    engine_catalog: EngineCatalogConfig | None = None
     service_models: ServiceModels | None = None
     setup_guide: SetupGuideConfig | None = None
-    inr_per_usd: float | None = None
-    inr_rate_date: str = ""
+    currencies: CurrencyConfig | None = None
 
 
 def get_knowledge() -> KnowledgeBundle:
@@ -236,9 +242,8 @@ def get_knowledge() -> KnowledgeBundle:
         pricing=get_pricing_config(),
         prices=get_price_index(),
         licensing=get_licensing_config(),
-        org_support=get_org_support(),
+        engine_catalog=get_engine_catalog(),
         service_models=get_service_models(),
         setup_guide=get_setup_guide(),
-        inr_per_usd=get_settings().inr_per_usd,
-        inr_rate_date=get_settings().inr_rate_date,
+        currencies=get_currency_config(),
     )
