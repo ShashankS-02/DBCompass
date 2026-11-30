@@ -6,7 +6,7 @@ sqlalchemy==2.0.36
 psycopg[binary]==3.2.3
 pyjwt[crypto]==2.15.1  # signs the GCP service-account token for price snapshot builds
 pyyaml==6.0.2
-httpx==0.28.1
+httpx==0.29.0
 openai==1.57.0
 reportlab==5.0.1
 
